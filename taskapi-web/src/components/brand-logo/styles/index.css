@@ -1,0 +1,36 @@
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-logo__mark {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  background: var(--app-primary);
+  color: var(--app-text-inverse);
+  font-weight: 800;
+}
+
+.brand-logo--md .brand-logo__mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.brand-logo--lg .brand-logo__mark {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  font-size: 20px;
+}
+
+.brand-logo__name {
+  color: var(--app-text);
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}

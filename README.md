@@ -1,280 +1,244 @@
 # TaskAPI
 
-Görev (task) yönetimi için yazılmış, katmanlı mimariye sahip bir ASP.NET Core Web API projesi.
-Kullanıcılar kayıt olup giriş yapabilir; görevler eklenebilir, listelenebilir, güncellenebilir ve silinebilir.
+Ekiplerin projelerini ve görevlerini birlikte yürüttüğü bir **proje ve görev yönetim sistemi**.
+ASP.NET Core (.NET 10) ile yazılmış katmanlı bir Web API ve React ile yazılmış bir web arayüzünden oluşur.
 
-> Bu proje öğrenme amacıyla adım adım geliştirilmektedir.
+Proje yöneticisi bir proje açar, üyeleri ekler ve görevleri kendi tanımladığı aşamalardan oluşan bir panoda yönetir. Üyeler görevlerini üstlenir, yorum yazar, dosya ekler, alt görevleri işaretler ve gerekirse kod değişikliklerini teslim edip yöneticinin onayına sunar. Değişiklikler bütün kullanıcılara anında yansır.
+
+## İçindekiler
+
+- [Özellikler](#özellikler)
+- [Kullanılan teknolojiler](#kullanılan-teknolojiler)
+- [Mimari](#mimari)
+- [Kurulum](#kurulum)
+- [Docker ile çalıştırma](#docker-ile-çalıştırma)
+- [Yapılandırma](#yapılandırma)
+- [API](#api)
+- [Güvenlik](#güvenlik)
+- [Yetkilendirme](#yetkilendirme)
+
+## Özellikler
+
+### Projeler
+- Ortak ve kişisel projeler. Kişisel proje yalnızca sahibine görünür.
+- Üye ekleme ve çıkarma, yöneticiliği başka bir üyeye devretme.
+- Projeyi elle kapatma ve yeniden açma. Bitiş tarihi geçen proje kendiliğinden salt okunur olur.
+- Proje özeti: aşamalara göre dağılım, kişi başı iş yükü, tamamlanma oranı ve son değişiklikler.
+
+### Görev panosu
+- Projeye özel aşamalar (sütunlar): ekleme, yeniden adlandırma, sıralama ve silme.
+- Kartları sürükleyip bırakarak aşamalar arasında taşıma. Telefonda aşamalar üstteki şeritten seçilir.
+- Başlık, açıklama, tarih, öncelik, atanan, aday üyeler ve etiketlerle görev oluşturma.
+- Arama ve süzgeçler: atanan, durum, öncelik, etiket ve tarih aralığı.
+- Silinen görevleri görme ve geri alma.
+- Görev bağlantısını paylaşma (`?task=` adresi doğrudan görevi açar).
+
+### Görev ayrıntıları
+- Yorumlar: her üye yazar; kendi yorumunu düzenler, yönetici her yorumu silebilir.
+- Dosya ekleri (en fazla 25 MB, her uzantı). Klasör eklenirse tek bir zip olarak yüklenir.
+- Alt görevler ve ilerleme çubuğu. Açık alt görevi olan görev tamamlanırken onay istenir.
+- Etkinlik geçmişi: kim oluşturdu, kim ne zaman değiştirdi.
+
+### Kaynak kodu ve teslim
+- Yönetici projenin kaynak klasörünü yükler; dosyalar sunucuda bir Git deposunda sürümlenir.
+- Üyeler son sürümü senkronize edip zip olarak indirir.
+- Kaynak dosyaları klasör ağacı olarak gezilir.
+- Üye görev için değişikliklerini teslim eder. Yönetici farkları satır satır inceleyip onaylar ya da gerekçe yazarak reddeder.
+- `node_modules`, `.git`, `bin`, `obj`, `dist` gibi klasörler hem arayüzde hem sunucuda elenir; `.gitignore` kuralları uygulanır.
+
+### Diğer
+- Gösterge paneli: bana atananlar ya da yönettiğim projeler görünümü; geciken ve yaklaşan görevler.
+- Anlık bildirimler ve canlı pano (SignalR).
+- Kullanıcı ve rol yönetimi, modül bazlı yetkiler ve proje içi ek yetkiler.
+- Profil resmi ve şifre değiştirme.
+- Türkçe ve İngilizce arayüz. Dil tercihi hesapla birlikte saklanır.
+- Klavye kısayolları (`?` ile listelenir).
+- Telefon, tablet ve masaüstüne uyumlu arayüz.
 
 ## Kullanılan teknolojiler
 
-- **.NET 10** / ASP.NET Core Web API
-- **Entity Framework Core** + **SQL Server (LocalDB)**
-- **PBKDF2-HMAC-SHA256** + **HMAC pepper** ile kendi yazılmış şifre hash'leme sistemi
-- **TPM 2.0** (`Microsoft.TSS`) ile donanıma mühürlenmiş gizli anahtar
-- **OpenAPI** + **Scalar** ile API dokümantasyonu
+**Backend**
+- .NET 10, ASP.NET Core Web API
+- Entity Framework Core 10 + SQL Server
+- JWT erişim belirteci ve HttpOnly çerezde yenileme belirteci (çoklu oturum)
+- SignalR (bildirimler ve canlı pano)
+- LibGit2Sharp (kaynak kodu sürümleme)
+- AutoMapper
+- OpenAPI + Scalar (geliştirme ortamında API dokümantasyonu)
 
-## Proje yapısı
+**Frontend** (`taskapi-web`)
+- React 19, TypeScript, Vite
+- Ant Design 6
+- React Router, i18next
+- dnd-kit (sürükle-bırak), react-diff-view (fark görüntüleyici)
+- @microsoft/signalr
 
-| Proje | Görevi |
-|---|---|
-| `TaskAPI.API` | Controller'lar, `Program.cs`, ayarlar. İsteklerin giriş kapısı |
-| `TaskAPI.Service` | İş kuralları (`TaskService`, `LoginService`) |
-| `TaskAPI.Infrastructure` | Dış dünyayla konuşan kısımlar: veritabanı (`AppDbContext`, repository'ler, migration'lar) ve güvenlik (`Security/`: `PasswordHasher`, key sağlayıcıları) |
-| `TaskAPI.Entities` | Entity'ler, DTO'lar, enum'lar ve interface'ler |
-| `TaskAPI.Core` | Ortak araçlar: `OperationExecutor`, `ErrorHandler`, `ResponseModel`, hata kodları |
-| `TaskAPI.TpmLab` | TPM denemeleri ve gizli anahtarın ilk kez üretilip mühürlenmesi için konsol uygulaması |
+**Yayın**
+- Docker Compose: SQL Server 2022, API ve nginx arkasında arayüz
+
+## Mimari
 
 ```mermaid
 flowchart TD
-    API[TaskAPI.API] --> Service[TaskAPI.Service]
-    API --> Infrastructure[TaskAPI.Infrastructure]
-    Service --> Core[TaskAPI.Core]
-    Service --> Entities[TaskAPI.Entities]
-    Infrastructure --> Core
-    Infrastructure --> Entities
+    Web["taskapi-web<br/>React arayüz"] -->|HTTP + SignalR| API
+    API["TaskAPI.API<br/>Controller, SignalR hub, dosya depoları"] --> Service
+    API --> DataAccess
+    Service["TaskAPI.Service<br/>İş akışları"] --> Core
+    Service --> Domain
+    DataAccess["TaskAPI.DataAccess<br/>EF Core, repository, migration, Git deposu"] --> Core
+    DataAccess --> Domain
+    Core["TaskAPI.Core<br/>Kurallar, hata yönetimi, yardımcılar"] --> Domain
+    Domain["TaskAPI.Domain<br/>Entity, DTO, enum, arayüzler"]
 ```
 
-## Endpoint'ler
+| Proje | Görevi |
+|---|---|
+| `TaskAPI.Domain` | Entity'ler, DTO'lar, enum'lar ve servis/repository arayüzleri. Başka projeye bağımlı değildir. |
+| `TaskAPI.Core` | İş ve erişim kuralları (`Rules/Access`, `Rules/Business`), hata kodları, `ErrorHandler`, `MethodExecutor`, şifre hash'leme, JWT, AutoMapper profili. |
+| `TaskAPI.DataAccess` | `AppDbContext`, repository'ler, migration'lar, JWT doğrulama ayarı, admin tohumlama ve Git tabanlı kaynak deposu. |
+| `TaskAPI.Service` | Kuralları ve repository'leri bir araya getiren servisler (görev, proje, kaynak, yorum, ek, bildirim…). |
+| `TaskAPI.API` | Controller'lar, SignalR hub'ı, dosya depoları (ekler, profil resimleri), `Program.cs`. |
+| `taskapi-web` | React arayüzü. |
 
-| Metot | Adres | Açıklama |
-|---|---|---|
-| `POST` | `/api/Auth/Register` | Yeni kullanıcı oluşturur |
-| `POST` | `/api/Auth/Login` | Kullanıcı adı ve şifreyi doğrular |
-| `GET` | `/api/Task` | Tüm görevleri listeler |
-| `GET` | `/api/Task/{id}` | Tek bir görevi getirir |
-| `POST` | `/api/Task` | Yeni görev ekler |
-| `PUT` | `/api/Task/{id}` | Görevi günceller |
-| `DELETE` | `/api/Task/{id}` | Görevi siler |
+### Cevap formatı
 
-> Şu an token tabanlı kimlik doğrulama yok; görev endpoint'leri herkese açık. Login yalnızca kullanıcı adı ve şifrenin doğru olup olmadığını söyler. Bu, bilinçli bir karardır; kimlik doğrulama ileriki bir aşamada eklenecek.
+Bütün API cevapları aynı kutuda döner:
 
-## Cevap formatı
-
-Bütün cevaplar aynı kutu (`ResponseModel`) içinde döner:
-
-**Başarılı:**
-```json
-{
-  "success": true,
-  "result": { "id": 5, "title": "Rapor yaz", "...": "..." },
-  "error": null
-}
-```
-
-**Hatalı:**
 ```json
 {
   "success": false,
   "result": null,
   "error": {
-    "errorCode": "NOT_FOUND",
-    "message": "Task Not Found",
-    "correlationId": "…",
-    "timeStamp": "…"
+    "errorCode": "PROJECT_CLOSED",
+    "statusCode": 409,
+    "message": "This project is closed. Reopen it or extend the end date to make changes.",
+    "correlationId": "0HN…",
+    "timeStamp": "2026-11-30T10:00:00Z"
   }
 }
 ```
 
-### Hata kodları
+Hata kodları `TaskAPI.Core/Exceptions/ErrorCodes.cs` içindedir; arayüz her kodu kullanıcının diline çevirir.
 
-| Kod | Anlamı | HTTP status |
-|---|---|---|
-| `BAD_REQUEST` | Gönderilen veri kurallara uymuyor | 400 |
-| `UNAUTHORIZED` | Kullanıcı adı veya şifre hatalı | 401 |
-| `NOT_FOUND` | İstenen kayıt bulunamadı | 404 |
-| `CONFLICT` | Kayıt zaten var (ör. kullanıcı adı alınmış) | 409 |
-| `TASKAPI_GENERIC_ERROR` | Beklenmedik hata (executor yakaladı) | 500 |
-| `INTERNAL_SERVER_ERROR` | Beklenmedik hata (ErrorHandler yakaladı) | 500 |
-
-## Bir isteğin yolculuğu
-
-Örnek: `GET /api/Task/5` isteği gönderiliyor.
-
-### 1. Kapıdan Controller'a kadar
-
-```mermaid
-flowchart TD
-    A["İstek geliyor<br/>GET /api/Task/5"] --> B["Rota eşleşmesi<br/>Hangi metot çalışacak?"]
-    B --> C
-    subgraph EH["ErrorHandler — bütün hattı try ile sarar"]
-        C["UseHttpsRedirection<br/>http ise https'e yönlendir"] --> D["UseAuthorization"]
-        D --> F["TaskController.Get(5)"]
-    end
-```
-
-- **Rota eşleşmesi:** .NET, adrese bakıp hangi Controller metodunun çalışacağını bulur (`MapControllers`).
-- **ErrorHandler:** Kendisi iş yapmaz, isteği `await next(context)` ile içeri geçirir. İçeride yakalanmamış bir hata olursa standart bir hata cevabı yazar. Son güvenlik ağıdır.
-- **UseAuthorization:** Şu an hiçbir endpoint'te `[Authorize]` olmadığı için bir şey yapmaz; kimlik doğrulama eklendiğinde devreye girecek.
-- **DI Container:** Controller'ı ve ihtiyaç duyduğu `TaskService` → `TaskRepository` → `AppDbContext` zincirini oluşturur.
-
-### 2. Controller'dan veritabanına
-
-```mermaid
-flowchart TD
-    A["TaskController.Get(5)<br/>İşi paketleyip executor'a verir"] --> S
-    subgraph EX["OperationExecutor — try { await operation() }"]
-        S["TaskService.GetAsync<br/>Bulamazsa NotFoundException"] --> R["TaskRepository.GetAsync<br/>FirstOrDefaultAsync(Id == 5)"]
-        R --> E["AppDbContext (EF Core)<br/>C# sorgusunu SQL'e çevirir"]
-        E --> Q[("SQL Server")]
-    end
-```
-
-- Controller, Service çağrısını **çalıştırmadan** bir paket (`Func<Task<T>>`) olarak executor'a verir.
-- Executor log'a "started" yazar ve paketi **kendi `try` bloğunun içinde** çalıştırır. Aşağıda bir hata olursa ilk yakalayan executor olur.
-- EF Core, veritabanından gelen satırı `Task` entity'sine çevirir. Service de bunu `TaskDto`'ya çevirip döndürür.
-
-### 3. Sonuçtan status koduna
-
-```mermaid
-flowchart LR
-    subgraph S["Service ne yaptı?"]
-        S1["return görev"]
-        S2["throw ArgumentException"]
-        S3["throw NotFoundException"]
-        S4["Beklenmedik Exception"]
-    end
-    subgraph X["Executor'ın kutusu"]
-        X1["Success = true"]
-        X2["Success = false<br/>BAD_REQUEST"]
-        X3["Success = false<br/>NOT_FOUND"]
-        X4["Success = false<br/>TASKAPI_GENERIC_ERROR"]
-    end
-    subgraph C["Controller'ın cevabı"]
-        C1["200 OK"]
-        C2["400 Bad Request"]
-        C3["404 Not Found"]
-        C4["500 Internal Server Error"]
-    end
-    S1 --> X1 --> C1
-    S2 --> X2 --> C2
-    S3 --> X3 --> C3
-    S4 --> X4 --> C4
-```
-
-- **Executor**, gelen hatanın türüne göre `ResponseModel`'e uygun hata kodunu yazar. Beklenmedik hatalarda gerçek sebebi log'a yazar, kullanıcıya genel bir mesaj döner.
-- **Controller**, `Success == false` ise hata koduna bakıp (`switch`) status kodunu seçer. Başarılıysa `Ok` döner.
-- Cevap JSON'a çevrilir ve middleware'lerden geriye doğru geçerek istemciye ulaşır.
-
-## Şifre güvenliği
-
-Şifreler hazır bir kütüphane yerine, kanıtlanmış yapı taşlarıyla (HMAC, PBKDF2, güvenli rastgele sayı üreteci) kurulan kendi `PasswordHasher` sınıfıyla hash'lenir.
-
-### Tasarım fikri
-
-Sistemin fikri çift yarık deneyinden ilham alır: deneyin sonucu, **ölçüm cihazına** bağlıdır. Burada ölçüm cihazı, yalnızca sunucuda bulunan gizli bir anahtardır (**pepper**). Veritabanı sızsa bile, bu anahtara sahip olmayan biri için bütün doğrulama denemeleri rastgele ve anlamsız sonuçlar üretir; doğru şifreyi tahmin etse bile bunu fark edemez.
-
-> Bu, kuantum fiziğini kullanan bir şifreleme değil; deneyden **ilham alan** bir tasarım modelidir. Güvenlik; HMAC, PBKDF2, salt ve anahtarın gizli tutulmasından gelir.
-
-### Kayıt (Register) sırasında
-
-```mermaid
-flowchart LR
-    P["Şifre"] --> H["HMAC-SHA256<br/>gizli anahtar (pepper) ile"]
-    H --> K["PBKDF2-SHA256<br/>rastgele salt + 600.000 tur"]
-    K --> F["v1.600000.salt.hash"]
-    F --> DB[("Users.PasswordHash")]
-```
-
-### Saklama formatı
-
-```
-v1.600000.XYZxyzABCabcxxxx==.XYZxyzABCabcxxxx=
-│  │      │                        │
-│  │      └ salt (16 byte, Base64) └ hash (32 byte, Base64)
-│  └ tur sayısı
-└ format sürümü
-```
-
-- **Sürüm:** Tarif ileride değişirse (`v2`), eski kayıtlar kendi tarifleriyle doğrulanmaya devam eder.
-- **Tur sayısı:** Tur sayısı artırıldığında eski kullanıcılar kendi tur sayılarıyla doğrulanır.
-- **Gizli anahtar veritabanında saklanmaz.**
-
-### Giriş (Login) sırasında
-
-Hash geri çevrilmez. Girilen şifre, kayıttan okunan salt ve tur sayısıyla **aynı tariften** geçirilir ve sonuç kayıtlı hash ile karşılaştırılır.
-
-```mermaid
-sequenceDiagram
-    participant T as İstemci
-    participant A as AuthController
-    participant L as LoginService
-    participant H as PasswordHasher
-    participant K as IPepperKeyProvider
-    T->>A: POST /api/Auth/Login
-    A->>L: Login(loginDto)
-    L->>H: Verify(şifre, kayıtlı hash)
-    H->>K: GetKey()
-    K-->>H: gizli anahtar (açılışta TPM'den okunmuş)
-    H-->>L: true / false
-    L-->>A: LoginResponseDto
-    A-->>T: 200 veya 401
-```
-
-### Alınan önlemler
-
-| Önlem | Neye karşı? |
-|---|---|
-| Her kullanıcıya rastgele **salt** (`RandomNumberGenerator`) | Hazır hash tabloları (rainbow table), aynı şifrelerin fark edilmesi |
-| **PBKDF2**, 600.000 tur | Tahmin saldırılarını (brute force, sözlük saldırısı) yavaşlatmak |
-| **HMAC pepper** (gizli anahtar) | Veritabanı tek başına sızdığında hash'lerin işe yaramaması |
-| `CryptographicOperations.FixedTimeEquals` | Karşılaştırma süresinden bilgi sızması (timing attack) |
-| Kullanıcı yok / şifre yanlış → **aynı 401 cevabı** | Kullanıcı adlarının keşfedilmesi (user enumeration) |
-| Kullanıcı yoksa da **sahte bir doğrulama** çalıştırmak | Cevap süresinden kullanıcı adlarının keşfedilmesi |
-| Başarılı olmayan her sonucu reddetmek (**fail closed**) | Eksik bir kontrolün girişe izin vermesi |
-| Anahtar yoksa uygulamanın **açılmaması** | Sistemin sessizce anahtarsız ya da yanlış anahtarla çalışması |
-
-## Gizli anahtar yönetimi (TPM)
-
-Gizli anahtar diskte düz metin olarak durmaz. Bilgisayarın **TPM 2.0** güvenlik çipi tarafından **mühürlenmiş (sealed)** bir paket olarak saklanır:
-
-```
-C:\Users\<kullanıcı>\AppData\Roaming\TaskAPI\pepper.pub
-C:\Users\<kullanıcı>\AppData\Roaming\TaskAPI\pepper.priv
-```
-
-- Paket, TPM'in içinden hiç çıkmayan bir tohumdan (seed) türetilen **ana kilit** ile şifrelenmiştir.
-- Dosyalar kopyalanabilir, ancak **yalnızca bu çipte açılabilir.** Başka bir bilgisayarın TPM'i paketi reddeder.
-- Uygulama açılırken `TpmPepperKeyProvider` ana kilidi aynı tariften yeniden üretir, paketi açar ve anahtarı **bir kez** belleğe alır (Singleton). Sonraki isteklerde TPM'e gidilmez.
-
-Anahtarın nereden geldiği `IPepperKeyProvider` sözleşmesinin arkasına saklanmıştır:
-
-| Sınıf | Anahtarın kaynağı | Durum |
-|---|---|---|
-| `TpmPepperKeyProvider` | TPM ile mühürlenmiş paket | Kullanımda |
-| `ConfigurationPepperKeyProvider` | Uygulama ayarları (User Secrets / ortam değişkeni) | Yedek, DI'ye kayıtlı değil |
-
-Anahtarın kaynağını değiştirmek için `Program.cs`'teki tek bir DI satırını değiştirmek yeterlidir; `PasswordHasher`, `LoginService` ve Controller'lar değişmez.
-
-## Kurulum ve çalıştırma
+## Kurulum
 
 ### Gereksinimler
-
-- **Windows** ve **TPM 2.0** (Windows'ta `tpm.msc` ile kontrol edilebilir)
 - .NET 10 SDK
-- SQL Server LocalDB (Visual Studio ile birlikte gelir)
-- EF Core CLI aracı: `dotnet tool install --global dotnet-ef`
+- SQL Server (geliştirmede LocalDB yeterli; Visual Studio ile gelir)
+- Node.js 20 veya üstü
+- EF Core aracı: `dotnet tool install --global dotnet-ef`
 
-### Adımlar
+### 1. Gizli ayarlar
 
-1. Veritabanını oluştur:
-   ```bash
-   dotnet ef database update --project TaskAPI.Infrastructure --startup-project TaskAPI.API
-   ```
-2. Gizli anahtarı üret ve TPM ile mühürle (**her bilgisayarda bir kez**):
-   ```bash
-   dotnet run --project TaskAPI.TpmLab
-   ```
-   İlk çalıştırmada anahtar üretilip mühürlenir. Sonraki çalıştırmalar mevcut anahtarın üzerine yazmaz, yalnızca mühürün açılabildiğini kontrol eder.
-3. Uygulamayı çalıştır:
-   ```bash
-   dotnet run --project TaskAPI.API --launch-profile https
-   ```
-4. API dokümantasyonunu aç: `https://localhost:7219/scalar`
+Anahtarlar depoda tutulmaz. Geliştirmede **User Secrets** kullanılır:
 
-## Kabul edilen riskler
+```bash
+cd TaskAPI.API
+dotnet user-secrets init
+dotnet user-secrets set "Jwt:SigningKey" "<base64, en az 32 bayt>"
+dotnet user-secrets set "key" "<base64 pepper anahtarı>"
+dotnet user-secrets set "Admin:Username" "admin"
+dotnet user-secrets set "Admin:Password" "<güçlü bir şifre>"
+```
 
-- **Anahtar tek bir makinenin TPM'ine bağlıdır.** Anakart değişirse ya da TPM sıfırlanırsa (bazı BIOS güncellemeleri bunu yapabilir) mühür açılamaz ve kayıtlı bütün şifreler geçersiz olur; kullanıcıların yeniden kayıt olması gerekir.
-- **Proje yalnızca Windows'ta çalışır.** TPM'e Windows'un TBS servisi (`TbsDevice`) üzerinden bağlanılır.
-- **Konteyner / çok sunuculu yapıya uygun değildir.** Konteyner ya da birden fazla sunucu kullanılacaksa, anahtar yönetimi merkezi bir kasaya (Azure Key Vault, AWS KMS, HSM gibi) taşınmalıdır. Bunun için `IPepperKeyProvider` sözleşmesinin yeni bir uygulaması yazmak yeterlidir.
-- **Uygulama çalışırken anahtar bellektedir.** Sunucunun kendisini ele geçiren biri bellekten anahtara ulaşabilir. Bu durumda bile salt ve 600.000 turluk PBKDF2, her şifre tahminini pahalı hâle getirmeye devam eder.
-- **Şifre kuralları henüz yok.** Minimum/maksimum uzunluk ve zayıf şifre kontrolü ileride eklenecek.
+Rastgele base64 anahtar üretmek için (PowerShell):
+
+```powershell
+[Convert]::ToBase64String((1..48 | % { Get-Random -Max 256 }))
+```
+
+> Pepper anahtarını kullanıcılar oluştuktan sonra değiştirme; kayıtlı şifreler bu anahtarla doğrulanır.
+
+### 2. Veritabanı
+
+```bash
+dotnet ef database update --project TaskAPI.DataAccess --startup-project TaskAPI.API
+```
+
+### 3. API
+
+```bash
+dotnet run --project TaskAPI.API --launch-profile https
+```
+
+- API: `https://localhost:7219`
+- API dokümantasyonu: `https://localhost:7219/scalar`
+- İlk açılışta `Admin:Username` / `Admin:Password` ile ana admin oluşturulur.
+
+### 4. Arayüz
+
+```bash
+cd taskapi-web
+npm install
+npm run dev
+```
+
+Arayüz `http://localhost:5173` adresinde açılır ve API adresini `.env.development` içindeki `VITE_API_BASE_URL` değerinden okur.
+
+## Docker ile çalıştırma
+
+```bash
+cp .env.example .env     # değerleri doldur
+docker compose up -d --build
+```
+
+Tarayıcıda `http://localhost:8080` açılır. API ilk açılışta migration'ları kendisi uygular ve admini oluşturur.
+
+| İş | Komut |
+|---|---|
+| Kodu güncelledikten sonra yeniden derle | `docker compose up -d --build` |
+| Logları izle | `docker compose logs -f api` |
+| Durdur | `docker compose down` |
+| Durdur ve **bütün veriyi sil** | `docker compose down -v` |
+
+Ayrıntılar: [DOCKER.md](DOCKER.md)
+
+## Yapılandırma
+
+| Ayar | Açıklama | Varsayılan |
+|---|---|---|
+| `ConnectionStrings:DefaultConnection` | SQL Server bağlantısı | LocalDB |
+| `Jwt:SigningKey` | JWT imza anahtarı (base64, ≥ 32 bayt) | — (zorunlu) |
+| `Jwt:AccessTokenLifeTimeSeconds` | Erişim belirteci süresi | 1800 |
+| `Jwt:RefreshTokenLifeTimeSeconds` | Oturum (yenileme) süresi | 604800 |
+| `key` | Şifre pepper anahtarı (base64) | — (zorunlu) |
+| `Admin:Username`, `Admin:Password` | İlk açılışta oluşturulan ana admin | — (zorunlu) |
+| `Database:MigrateOnStartup` | Açılışta migration uygula | `false` |
+| `Hosting:BehindProxy` | Ters vekil (nginx) başlıklarını kullan | `false` |
+| `Hosting:HttpsRedirection` | HTTPS yönlendirmesi | `true` |
+| `Cors:Origins` | İzin verilen arayüz adresleri | `http://localhost:5173` |
+| `Auth:SecureCookie` | Yenileme çerezi yalnız HTTPS'te | `true` |
+
+Sunucuda oluşan dosyalar `TaskAPI.API/App_Data` altında durur (`attachments`, `avatars`, `repos`) ve depoya eklenmez.
+
+## API
+
+Bütün uçlar `api/[controller]/[işlem]` biçimindedir; ayrıntılı liste geliştirme ortamında `/scalar` adresindedir.
+
+| Controller | Başlıca işlemler |
+|---|---|
+| `Auth` | Kayıt, giriş, oturum yenileme, çıkış, profil, şifre değiştirme, dil tercihi |
+| `Project` | Oluşturma, güncelleme, listeleme, üyeler, aşamalar, kapatma/açma, yönetici devri, özet |
+| `Task` | Oluşturma, güncelleme, taşıma, silme/geri alma, üstlenme/bırakma, admin listesi |
+| `Comment`, `Label`, `SubTask`, `Attachment` | Görev yorumları, proje etiketleri, alt görevler, dosya ekleri |
+| `Source` | Kaynak yükleme, senkronize etme, indirme; teslim, fark, onay/ret |
+| `Dashboard` | Gösterge paneli özeti |
+| `Notification` | Bildirimler, okundu işaretleme |
+| `User`, `Role` | Kullanıcılar, profil resmi, roller, proje içi üye yetkileri |
+
+SignalR hub'ı: `/hubs/notifications` (bildirimler ve pano güncellemeleri).
+
+## Güvenlik
+
+- **Şifreler:** HMAC-SHA256 ile sunucudaki gizli anahtar (pepper) eklenir, ardından rastgele salt ile 600.000 turluk PBKDF2-SHA256 uygulanır. Saklama biçimi sürümlüdür (`v1.600000.salt.hash`), karşılaştırma sabit sürelidir.
+- **Giriş:** Kullanıcı yoksa da sahte doğrulama çalıştırılır; "kullanıcı yok" ve "şifre yanlış" aynı cevabı verir.
+- **Oturumlar:** Kısa ömürlü JWT erişim belirteci bellekte tutulur. Yenileme belirteci HttpOnly çerezdedir ve her kullanımda yenilenir. Kullanıcı başına en fazla 10 oturum açık kalabilir; şifre değişince diğer oturumlar kapanır.
+- **Dosyalar:** Ekler, profil resimleri ve kaynak depoları web kökünün dışında tutulur ve yalnız yetki kontrolünden geçen API uçlarıyla sunulur.
+- **Hatalar:** Beklenmedik hatalarda ayrıntı log'a yazılır, kullanıcıya genel bir mesaj ve izleme numarası (`correlationId`) döner.
+
+## Yetkilendirme
+
+- **Admin:** Tek sistem rolüdür; her şeyi yapar. Başkalarının kişisel projelerini göremez.
+- **Roller:** Projeler, Görevler, Kullanıcılar ve Roller modülleri için `Yok / Görüntüleme / Katkı` seviyeleri tanımlanır. Bir kullanıcının birden fazla rolü olabilir; en yüksek seviye geçerlidir.
+- **Proje yöneticisi:** Kendi projesinde üyeleri, aşamaları, etiketleri ve bütün görevleri yönetir.
+- **Proje içi ek yetkiler:** Yönetici üyelere tamamlanmış görevi düzenleme, silinen görevleri geri alma, aday seçme ve üstlendiği görevi bırakma yetkilerini ayrıca verebilir.

@@ -1,73 +1,72 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using TaskAPI.Core.Exceptions;
 
 namespace TaskAPI.Core.Helpers
 {
     public static class MethodExecutor
     {
-        //genel logger tanımlaması ve httpcontext erişimi ile birlikte çalışacak bir metot oluşturuyoruz. Bu metot, verilen işlemi çalıştırır ve işlem sırasında oluşabilecek hataları yakalar ve loglar.
+        private const string ExceptionLoggedKey = "TaskAPI.ExceptionLogged";
+
         public static async Task<T> ExecuteAsync<T>(Func<Task<T>> operation, ILogger logger, IHttpContextAccessor httpContextAccessor, string operationName)
         {
             var httpContext = httpContextAccessor.HttpContext ?? throw new InvalidOperationException("No active HTTP request found");
+
             try
             {
-                logger.LogInformation("{operationName} started at {Method} {Path} at {time}", operationName,
-                    httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow);
+                logger.LogInformation("{operationName} started at {Method} {Path} at {time}. CorrelationId: {CorrelationId}", operationName, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow, httpContext.TraceIdentifier);
+
                 var result = await operation();
-                logger.LogInformation("{operationName} completed successfully at {Method} {Path} at {time}",
-                    operationName, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow);
+
+                logger.LogInformation("{operationName} completed successfully at {Method} {Path} at {time}. CorrelationId: {CorrelationId}", operationName, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow, httpContext.TraceIdentifier);
+
                 return result;
+            }
+            catch (OperationCanceledException) when (httpContext.RequestAborted.IsCancellationRequested)
+            {
+                throw;
             }
             catch (ArgumentException ex)
             {
-                logger.LogWarning(
-                    "{operationName} failed with ArgumentException: {message} at {Method} {Path} at {time}",
-                    operationName, ex.Message, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow);
+                LogException(ex, logger, httpContext, operationName);
                 throw;
             }
             catch (TaskApiException ex)
             {
-                logger.LogError(ex, "{operationName} failed with TaskApiException at {Method} {Path} at {time}", operationName, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow);
-
-                var currentException = ex.InnerException;
-                var depth = 1;
-
-                while (currentException != null)
-                {
-                    logger.LogError("{operationName} inner error at depth {Depth}: {ExceptionType} — {Message}", operationName, depth, currentException.GetType().Name, currentException.Message);
-
-                    currentException = currentException.InnerException;
-                    depth++;
-                }
+                LogException(ex, logger, httpContext, operationName);
                 throw;
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "{operationName} failed with unexpected error at {Method} {Path} at {time}",
-                    operationName, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow);
-                throw new TaskApiException(ErrorCodes.InternalServerError, $"{operationName} could not be completed.", 500, ex);
+                var exception = new TaskApiException(ErrorCodes.InternalServerError, $"{operationName} could not be completed.", 500, ex);
+
+                LogException(exception, logger, httpContext, operationName);
+
+                throw exception;
             }
         }
+
         public static T Execute<T>(Func<T> operation, ILogger logger, IHttpContextAccessor httpContextAccessor, string operationName)
         {
             var httpContext = httpContextAccessor.HttpContext ?? throw new InvalidOperationException("No active HTTP request found");
+
             try
             {
-                logger.LogInformation("{operationName} started at {Method} {Path} at {time}", operationName, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow);
+                logger.LogInformation("{operationName} started at {Method} {Path} at {time}. CorrelationId: {CorrelationId}", operationName, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow, httpContext.TraceIdentifier);
+
                 var result = operation();
-                logger.LogInformation("{operationName} completed successfully at {Method} {Path} at {time}", operationName, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow);
+
+                logger.LogInformation("{operationName} completed successfully at {Method} {Path} at {time}. CorrelationId: {CorrelationId}", operationName, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow, httpContext.TraceIdentifier);
+
                 return result;
             }
-            catch (ArgumentException ex)
+            catch (OperationCanceledException) when (httpContext.RequestAborted.IsCancellationRequested)
             {
-                logger.LogWarning("{operationName} failed with ArgumentException: {message} at {Method} {Path} at {time}", operationName, ex.Message, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow);
-
                 throw;
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "{operationName} failed with unexpected error at {Method} {Path} at {time}", operationName, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow);
-
+                LogException(ex, logger, httpContext, operationName);
                 throw;
             }
         }
@@ -75,43 +74,85 @@ namespace TaskAPI.Core.Helpers
         public static async Task RunAsync(Func<Task> operation, ILogger logger, IHttpContextAccessor httpContextAccessor, string operationName)
         {
             var httpContext = httpContextAccessor.HttpContext ?? throw new InvalidOperationException("No active HTTP request found");
+
             try
             {
-                logger.LogInformation("{operationName} started at {Method} {Path} at {time}", operationName, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow);
+                logger.LogInformation("{operationName} started at {Method} {Path} at {time}. CorrelationId: {CorrelationId}", operationName, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow, httpContext.TraceIdentifier);
+
                 await operation();
-                logger.LogInformation("{operationName} completed successfully at {Method} {Path} at {time}", operationName, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow);
+
+                logger.LogInformation("{operationName} completed successfully at {Method} {Path} at {time}. CorrelationId: {CorrelationId}", operationName, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow, httpContext.TraceIdentifier);
             }
-            catch (ArgumentException ex)
+            catch (OperationCanceledException) when (httpContext.RequestAborted.IsCancellationRequested)
             {
-                logger.LogWarning("{operationName} failed with ArgumentException: {message} at {Method} {Path} at {time}", operationName, ex.Message, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow);
                 throw;
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "{operationName} failed with unexpected error at {Method} {Path} at {time}", operationName, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow);
-                throw;
-            }
-        }
-        public static void Run(Action operation, ILogger logger, IHttpContextAccessor httpContextAccessor, string operationName)
-        {
-            var httpContext = httpContextAccessor.HttpContext ?? throw new InvalidOperationException("No active HTTP request found");
-            try
-            {
-                logger.LogInformation("{operationName} started at {Method} {Path} at {time}", operationName, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow);
-                operation();
-                logger.LogInformation("{operationName} completed successfully at {Method} {Path} at {time}", operationName, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow);
-            }
-            catch (ArgumentException ex)
-            {
-                logger.LogWarning("{operationName} failed with ArgumentException: {message} at {Method} {Path} at {time}", operationName, ex.Message, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow);
-                throw;
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "{operationName} failed with unexpected error at {Method} {Path} at {time}", operationName, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow);
+                LogException(ex, logger, httpContext, operationName);
                 throw;
             }
         }
 
+        public static void Run(Action operation, ILogger logger, IHttpContextAccessor httpContextAccessor, string operationName)
+        {
+            var httpContext = httpContextAccessor.HttpContext ?? throw new InvalidOperationException("No active HTTP request found");
+
+            try
+            {
+                logger.LogInformation("{operationName} started at {Method} {Path} at {time}. CorrelationId: {CorrelationId}", operationName, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow, httpContext.TraceIdentifier);
+
+                operation();
+
+                logger.LogInformation("{operationName} completed successfully at {Method} {Path} at {time}. CorrelationId: {CorrelationId}", operationName, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow, httpContext.TraceIdentifier);
+            }
+            catch (OperationCanceledException) when (httpContext.RequestAborted.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                LogException(ex, logger, httpContext, operationName);
+                throw;
+            }
+        }
+
+        private static void LogException(Exception exception, ILogger logger, HttpContext httpContext, string operationName)
+        {
+            if (exception is TaskApiException apiException)
+                apiException.errorModel.CorrelationId = httpContext.TraceIdentifier;
+
+            Exception? currentException = exception;
+
+            while (currentException != null)
+            {
+                if (currentException.Data[ExceptionLoggedKey] is true)
+                {
+                    exception.Data[ExceptionLoggedKey] = true;
+                    return;
+                }
+
+                currentException = currentException.InnerException;
+            }
+
+            var statusCode = exception switch
+            {
+                TaskApiException taskApiException => taskApiException.errorModel.StatusCode,
+                BadHttpRequestException badRequest => badRequest.StatusCode,
+                ArgumentException => StatusCodes.Status400BadRequest,
+                _ => StatusCodes.Status500InternalServerError
+            };
+
+            if (statusCode >= 400 && statusCode < 500)
+            {
+                logger.LogWarning(exception, "{operationName} rejected at {Method} {Path} at {time}. CorrelationId: {CorrelationId}", operationName, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow, httpContext.TraceIdentifier);
+            }
+            else
+            {
+                logger.LogError(exception, "{operationName} failed at {Method} {Path} at {time}. CorrelationId: {CorrelationId}", operationName, httpContext.Request.Method, httpContext.Request.Path, DateTime.UtcNow, httpContext.TraceIdentifier);
+            }
+
+            exception.Data[ExceptionLoggedKey] = true;
+        }
     }
 }

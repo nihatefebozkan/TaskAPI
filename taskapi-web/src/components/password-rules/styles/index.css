@@ -1,0 +1,21 @@
+.password-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.password-rules__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--app-muted);
+  font-size: 12px;
+  transition: color 150ms;
+}
+
+.password-rules__item--met {
+  color: var(--app-success);
+}

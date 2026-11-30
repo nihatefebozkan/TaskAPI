@@ -1,0 +1,4 @@
+/* Çökme ekranı: sayfa gövdesinde ortalı boş durum. */
+.error-boundary .empty-state {
+  padding: 64px 24px;
+}

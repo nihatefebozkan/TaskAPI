@@ -1,0 +1,487 @@
+/* Görev detay penceresi: çok satırlı açıklamaların satır sonlarını korur. */
+.tasks__detail-value {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Silinen görevler penceresi (deleted-tasks.tsx) */
+.deleted-tasks__title {
+    overflow-wrap: anywhere;
+}
+
+/* Proje sayfası sekmeleri: Özet | Üyeler | Pano. */
+.tasks__view-tabs .ant-tabs-nav {
+  margin-bottom: 0;
+}
+
+/* Proje özeti: üstte sayılar, altta iki sütunlu paneller. */
+.project-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-4);
+}
+
+.project-summary__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--app-space-3);
+}
+
+.project-summary__stat {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px var(--app-space-3);
+  padding: var(--app-space-4);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius);
+  background: var(--app-surface);
+}
+
+.project-summary__stat-icon {
+  grid-row: span 2;
+  color: var(--app-primary);
+  font-size: 22px;
+}
+
+.project-summary__stat--danger .project-summary__stat-icon,
+.project-summary__stat--danger .project-summary__stat-value {
+  color: var(--app-danger);
+}
+
+.project-summary__stat--success .project-summary__stat-icon {
+  color: var(--app-success);
+}
+
+.project-summary__stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.project-summary__stat-label {
+  color: var(--app-muted);
+  font-size: 13px;
+}
+
+.project-summary__stat--progress {
+  grid-template-columns: auto 1fr;
+}
+
+.project-summary__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--app-space-4);
+}
+
+@media (min-width: 992px) {
+  .project-summary__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .project-summary__wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.project-summary__bars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-summary__bar-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.project-summary__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.project-summary__table th,
+.project-summary__table td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--app-border);
+  text-align: left;
+}
+
+.project-summary__table th {
+  color: var(--app-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.project-summary__tasks {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-summary__task {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--app-border);
+  background: transparent;
+  color: var(--app-text);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.project-summary__task:hover,
+.project-summary__task:focus-visible {
+  background: var(--app-surface-muted);
+}
+
+.project-summary__task-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.project-summary__task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.project-summary__task-meta .ant-tag {
+  margin: 0;
+}
+
+.project-summary__muted {
+  color: var(--app-muted);
+}
+
+.project-summary__overdue {
+  color: var(--app-danger);
+  font-weight: 600;
+}
+
+/* Kaynaklar sekmesi. */
+.project-sources {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-4);
+}
+
+.project-sources__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-2);
+}
+
+.project-sources__state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-2);
+  margin-bottom: var(--app-space-2);
+}
+
+.project-sources__state .ant-tag {
+  margin: 0;
+}
+
+.project-sources__muted {
+  color: var(--app-muted);
+  font-size: 12px;
+}
+
+.project-sources__search {
+  width: 220px;
+}
+
+.project-sources__files {
+  max-height: 480px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.project-sources__files li {
+  border-bottom: 1px solid var(--app-border);
+  font-size: 13px;
+}
+
+.project-sources__files li:last-child {
+  border-bottom: 0;
+}
+
+/* Gezgin satırı: klasörler tıklanabilir, dosyalar düz satır. */
+.project-sources__entry {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: var(--app-space-2);
+  padding: 8px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--app-text);
+  font: inherit;
+  text-align: left;
+}
+
+button.project-sources__entry {
+  cursor: pointer;
+}
+
+button.project-sources__entry:hover,
+button.project-sources__entry:focus-visible {
+  background: var(--app-surface-muted);
+  outline: none;
+}
+
+.project-sources__entry--folder .project-sources__path {
+  font-weight: 600;
+}
+
+.project-sources__folder-icon {
+  color: var(--app-primary);
+}
+
+.project-sources__crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--app-border);
+  background: var(--app-surface-muted);
+  font-size: 13px;
+}
+
+.project-sources__crumb-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.project-sources__crumb-sep {
+  color: var(--app-muted);
+  font-size: 10px;
+}
+
+.project-sources__crumb {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--app-radius-sm);
+  background: transparent;
+  color: var(--app-primary-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.project-sources__crumb:hover:not(:disabled) {
+  background: var(--app-primary-soft);
+}
+
+.project-sources__crumb:disabled {
+  color: var(--app-text);
+  font-weight: 600;
+  cursor: default;
+}
+
+.project-sources__path {
+  min-width: 0;
+  flex: 1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+/* Görev detayı → Teslim. */
+.task-submission {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.task-submission__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-2);
+}
+
+.task-submission__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.task-submission__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius);
+}
+
+.task-submission__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.task-submission__meta .ant-tag {
+  margin: 0;
+}
+
+.task-submission__note {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.task-submission__review {
+  margin: 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--app-border);
+  background: var(--app-surface-muted);
+  font-size: 13px;
+}
+
+.task-submission__form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--app-space-3);
+}
+
+.task-submission__field {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.task-submission__plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.task-submission__plan p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.task-submission__review-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: var(--app-space-3);
+  padding-top: var(--app-space-3);
+  border-top: 1px solid var(--app-border);
+}
+
+.task-submission__review-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Teslim: sürükle-bırak alanı ve tek dosya listesi. */
+.task-submission__drop {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: var(--app-space-4);
+  border: 2px dashed var(--app-border);
+  border-radius: var(--app-radius);
+  color: var(--app-muted);
+  text-align: center;
+  transition: border-color 150ms, background-color 150ms;
+}
+
+.task-submission__drop--active {
+  border-color: var(--app-primary);
+  background: var(--app-primary-soft);
+}
+
+.task-submission__drop-icon {
+  color: var(--app-primary);
+  font-size: 28px;
+}
+
+.task-submission__drop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.task-submission__picked {
+  width: 100%;
+}
+
+.task-submission__picked p {
+  margin: 0 0 6px;
+}
+
+.task-submission__picked ul {
+  display: flex;
+  max-height: 220px;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.task-submission__picked li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.task-submission__picked .ant-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.task-submission__folder-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.task-submission__root {
+  flex: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+/* Telefonda tamamlanma kartı: halka üstte, etiket altında ortalı (dar kartta taşmaz). */
+@media (max-width: 575px) {
+  .project-summary__stat--progress {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+}

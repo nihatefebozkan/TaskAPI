@@ -1,0 +1,243 @@
+.task-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.task-board__column {
+  min-width: 0;
+  padding: 12px;
+  border-radius: var(--app-radius-lg);
+  background: var(--app-column);
+}
+
+.task-board__heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0 4px;
+  color: var(--app-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.task-board__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--app-muted);
+}
+
+.task-board__dot--1 {
+  background: var(--app-primary);
+}
+
+.task-board__dot--2 {
+  background: var(--app-success);
+}
+
+.task-board__count {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--app-surface);
+  color: var(--app-muted);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.task-board__cards {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.task-board__cards:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+@media (min-width: 1024px) {
+  /* Sütun sayısı projeye göre değişir; dar kalırsa pano yatay kayar. */
+  .task-board {
+    grid-template-columns: repeat(var(--board-columns, 3), minmax(15rem, 1fr));
+    overflow-x: auto;
+  }
+
+  .task-board__cards {
+    max-height: clamp(16rem, 62dvh, 44rem);
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+}
+
+.task-board__column {
+  transition: background-color 150ms, box-shadow 150ms;
+}
+
+.task-board__column--allowed {
+  box-shadow: inset 0 0 0 2px var(--app-primary-soft);
+}
+
+.task-board__column--over {
+  background: var(--app-primary-soft);
+  box-shadow: inset 0 0 0 2px var(--app-primary);
+}
+
+.task-board__draggable {
+  border-radius: 12px;
+  touch-action: manipulation;
+}
+
+.task-board__draggable[aria-disabled='false'] {
+  cursor: grab;
+}
+
+.task-board__draggable:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+.task-board__draggable--locked {
+  cursor: not-allowed;
+}
+
+.task-board__draggable--dragging {
+  opacity: 0.4;
+}
+
+.task-board__overlay {
+  cursor: grabbing;
+  transform: rotate(2deg);
+  box-shadow: var(--app-shadow-lg);
+  border-radius: 12px;
+}
+
+/* İlk yüklemede kart yerine gri iskelet. */
+.task-board__skeleton {
+  padding: 14px 16px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius);
+  background: var(--app-surface);
+}
+
+/* Tablet: sütunlar yan yana kayar, her biri ekranın çoğunu kaplar; parmakla kaydırılır. */
+@media (max-width: 991px) {
+  .task-board:not(.task-board--single) {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(16rem, 85%);
+    grid-auto-flow: column;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    scroll-snap-type: x mandatory;
+  }
+
+  .task-board__column {
+    scroll-snap-align: start;
+  }
+}
+
+/* Klavye taşıma ipucu: yalnızca bir kart klavyeyle odaklandığında görünür. */
+.task-board__keyhint {
+  display: none;
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-radius: var(--app-radius-sm);
+  background: var(--app-surface-muted);
+  color: var(--app-muted);
+  font-size: 12px;
+}
+
+.task-board__keyhint kbd {
+  margin-right: 4px;
+  padding: 0 5px;
+  border: 1px solid var(--app-border);
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 11px;
+}
+
+.ant-spin-container:has(.task-board__draggable:focus-visible) .task-board__keyhint {
+  display: block;
+}
+
+/* Uzun sütun adı başlığı taşırmaz. */
+.task-board__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Telefon: aşamalar üstte kaydırılabilir şerit; seçili aşama ekranın tamamını kaplar. */
+.task-board--single {
+  display: block;
+}
+
+.task-board__tabs {
+  position: sticky;
+  z-index: 5;
+  top: 53px;
+  display: flex;
+  gap: 6px;
+  margin: 0 -16px 12px;
+  padding: 8px 16px;
+  overflow-x: auto;
+  background: var(--app-bg, var(--app-surface-muted));
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.task-board__tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.task-board__tab {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 999px;
+  background: var(--app-surface);
+  color: var(--app-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: background-color 150ms, border-color 150ms, color 150ms;
+}
+
+.task-board__tab .task-board__count {
+  margin-left: 0;
+  background: var(--app-surface-muted);
+}
+
+.task-board__tab--active {
+  border-color: var(--app-primary);
+  background: var(--app-primary-soft);
+  color: var(--app-primary-text);
+}
+
+.task-board__tab--allowed {
+  border-style: dashed;
+  border-color: var(--app-primary);
+}
+
+.task-board__tab--over {
+  background: var(--app-primary);
+  color: var(--app-text-inverse);
+}
+
+.task-board__tab-name {
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

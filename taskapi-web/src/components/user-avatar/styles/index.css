@@ -1,0 +1,47 @@
+.user-avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--app-primary-soft);
+  color: var(--app-primary-text);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.user-avatar--sm {
+  width: 22px;
+  height: 22px;
+  font-size: 9px;
+}
+
+.user-avatar--md {
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
+}
+
+.user-avatar--lg {
+  width: 36px;
+  height: 36px;
+  font-size: 13px;
+}
+
+.user-avatar--xl {
+  width: 72px;
+  height: 72px;
+  font-size: 24px;
+}
+
+/* Profil resmi: daireyi doldurur, oranı korunur. */
+.user-avatar--image {
+  overflow: hidden;
+  background: var(--app-surface-muted);
+}
+
+.user-avatar--image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

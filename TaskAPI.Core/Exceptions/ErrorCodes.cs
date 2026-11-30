@@ -1,0 +1,77 @@
+namespace TaskAPI.Core.Exceptions
+{
+    public class ErrorCodes
+    {
+        public const string GenericException = "TASKAPI_GENERIC_EXCEPTION";
+        public const string InternalServerError = "INTERNAL_SERVER_ERROR";
+        public const string BadRequest = "BAD_REQUEST";
+        public const string TaskNotFound = "TASK_NOT_FOUND";
+        public const string Unauthorized = "UNAUTHORIZED";
+        public const string InvalidPassword = "INVALID_PASSWORD";
+        public const string Conflict = "CONFLICT";
+        public const string AuthNotFound = "AUTH_NOT_FOUND";
+        public const string InvalidTaskFormat = "INVALID_TASK_FORMAT";
+        public const string PasswordRequirementsNotMet = "PASSWORD_REQUIREMENTS_NOT_MET";
+        public const string TaskCompletedLocked = "TASK_COMPLETED_LOCKED";
+        public const string Forbidden = "FORBIDDEN";
+        public const string RoleNotFound = "ROLE_NOT_FOUND";
+        public const string InvalidRoleFormat = "INVALID_ROLE_FORMAT";
+        public const string RoleLocked = "ROLE_LOCKED";
+        public const string RoleInUse = "ROLE_IN_USE";
+        public const string UserNotFound = "USER_NOT_FOUND";
+        public const string InvalidRoleAssignment = "INVALID_ROLE_ASSIGNMENT";
+        public const string MainAdminLocked = "MAIN_ADMIN_LOCKED";
+        public const string ProjectNotFound = "PROJECT_NOT_FOUND";
+        public const string InvalidProjectFormat = "INVALID_PROJECT_FORMAT";
+        public const string ProjectNameExists = "PROJECT_NAME_EXISTS";
+        public const string PersonalProjectExists = "PERSONAL_PROJECT_EXISTS";
+        public const string InvalidProjectMember = "INVALID_PROJECT_MEMBER";
+        public const string ProjectMemberExists = "PROJECT_MEMBER_EXISTS";
+        public const string ProjectManagerCannotLeave = "PROJECT_MANAGER_CANNOT_LEAVE";
+        public const string TasksExceedProjectEnd = "TASKS_EXCEED_PROJECT_END";
+        public const string TasksBeforeProjectStart = "TASKS_BEFORE_PROJECT_START";
+        public const string InvalidProjectPermission = "INVALID_PROJECT_PERMISSION";
+        public const string TaskAlreadyTaken = "TASK_ALREADY_TAKEN";
+        public const string InvalidCandidates = "INVALID_CANDIDATES";
+        public const string ProjectClosed = "PROJECT_CLOSED";
+        public const string InvalidCulture = "INVALID_CULTURE";
+        public const string InvalidColumnName = "INVALID_COLUMN_NAME";
+        public const string ColumnNameInUse = "COLUMN_NAME_IN_USE";
+        public const string ColumnNotFound = "COLUMN_NOT_FOUND";
+        public const string ColumnNotEmpty = "COLUMN_NOT_EMPTY";
+        public const string MinColumns = "MIN_COLUMNS";
+        public const string InvalidAvatar = "INVALID_AVATAR";
+        public const string AvatarTooLarge = "AVATAR_TOO_LARGE";
+        public const string SourceTooLarge = "SOURCE_TOO_LARGE";
+        public const string SourceEmpty = "SOURCE_EMPTY";
+        public const string SourceNotFound = "SOURCE_NOT_FOUND";
+        public const string SourceNotSynced = "SOURCE_NOT_SYNCED";
+        public const string InvalidSourcePath = "INVALID_SOURCE_PATH";
+        public const string ReviewRequired = "REVIEW_REQUIRED";
+        public const string ReviewViaSubmit = "REVIEW_VIA_SUBMIT";
+        public const string ColumnLocked = "COLUMN_LOCKED";
+        public const string SubmissionPending = "SUBMISSION_PENDING";
+        public const string SubmissionNotFound = "SUBMISSION_NOT_FOUND";
+        public const string SubmissionClosed = "SUBMISSION_CLOSED";
+        public const string SubmissionNotAllowed = "SUBMISSION_NOT_ALLOWED";
+        public const string SourceStale = "SOURCE_STALE";
+        public const string ReviewNoteRequired = "REVIEW_NOTE_REQUIRED";
+        public const string NoChanges = "NO_CHANGES";
+        public const string ProjectNotClosed = "PROJECT_NOT_CLOSED";
+        public const string CommentNotFound = "COMMENT_NOT_FOUND";
+        public const string InvalidComment = "INVALID_COMMENT";
+        public const string LabelNotFound = "LABEL_NOT_FOUND";
+        public const string InvalidLabelName = "INVALID_LABEL_NAME";
+        public const string InvalidLabelColor = "INVALID_LABEL_COLOR";
+        public const string LabelNameInUse = "LABEL_NAME_IN_USE";
+        public const string InvalidLabels = "INVALID_LABELS";
+        public const string AttachmentNotFound = "ATTACHMENT_NOT_FOUND";
+        public const string InvalidAttachment = "INVALID_ATTACHMENT";
+        public const string AttachmentTooLarge = "ATTACHMENT_TOO_LARGE";
+        public const string SubTaskNotFound = "SUBTASK_NOT_FOUND";
+        public const string InvalidSubTask = "INVALID_SUBTASK";
+        public const string PersonalProjectCannotClose = "PERSONAL_PROJECT_CANNOT_CLOSE";
+        public const string SamePassword = "SAME_PASSWORD";
+        public const string PayloadTooLarge = "PAYLOAD_TOO_LARGE";
+    }
+}

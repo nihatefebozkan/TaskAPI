@@ -1,0 +1,22 @@
+.user-label {
+  display: inline-flex;
+  min-width: 0;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.user-label__name {
+  color: var(--app-text);
+  white-space: nowrap;
+}
+
+.user-label__tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.user-label__tags .ant-tag {
+  margin: 0;
+}

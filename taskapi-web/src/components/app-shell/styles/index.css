@@ -1,0 +1,67 @@
+.app-shell {
+  min-height: 100vh;
+}
+
+/* Klavyeyle ilk odakta görünür; menüyü atlayıp içeriğe geçirir. */
+.app-shell__skip {
+  position: fixed;
+  z-index: 1100;
+  top: var(--app-space-2);
+  left: var(--app-space-2);
+  padding: var(--app-space-2) var(--app-space-4);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-primary);
+  color: var(--app-text-inverse);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+
+.app-shell__skip:focus {
+  color: var(--app-text-inverse);
+  transform: none;
+}
+
+.app-shell--with-sidebar {
+  display: flex;
+  flex-direction: column;
+}
+
+.app-shell__content {
+  min-width: 0;
+  flex: 1;
+  padding: var(--app-space-5) var(--app-space-4);
+}
+
+.app-shell__content:focus {
+  outline: none;
+}
+
+.app-shell--public .app-shell__content {
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 20px 16px;
+}
+
+.app-shell__notices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-3);
+  margin-bottom: var(--app-space-4);
+}
+
+.app-shell__notices:empty {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .app-shell__content {
+    padding: 24px 32px;
+  }
+}
+
+@media (min-width: 992px) {
+  .app-shell--with-sidebar {
+    flex-direction: row;
+  }
+}

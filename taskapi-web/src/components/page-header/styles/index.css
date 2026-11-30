@@ -1,0 +1,74 @@
+.page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--app-space-3);
+}
+
+.page-header__text {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.page-header__breadcrumb {
+    color: var(--app-muted);
+    font-size: 14px;
+}
+
+.page-header__title {
+    margin: 0;
+    color: var(--app-text);
+    font-size: 24px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.page-header__description {
+    margin: 0;
+    color: var(--app-muted);
+    font-size: 14px;
+}
+
+.page-header__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* Breadcrumb bağlantıları: metin küçük kalır, dokunma alanı en az 24 px. */
+.page-header__breadcrumb a {
+    display: inline-flex;
+    min-height: 24px;
+    align-items: center;
+}
+
+@media (pointer: coarse) {
+    .page-header__breadcrumb a {
+        min-height: 44px;
+    }
+}
+
+/* Sağ sütun: en üstte bildirim zili, altında sayfa düğmeleri. */
+.page-header__side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.page-header {
+    align-items: stretch;
+}
+
+.page-header__text {
+    justify-content: flex-end;
+}
+
+.page-header__bell {
+    display: flex;
+    justify-content: flex-end;
+}

@@ -1,0 +1,61 @@
+/* Kısayol yardım penceresi. */
+.keyboard-shortcuts {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.keyboard-shortcuts__group {
+  margin: 0 0 6px;
+  color: var(--app-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.keyboard-shortcuts__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.keyboard-shortcuts__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.keyboard-shortcuts__row dt {
+  color: var(--app-text);
+  font-size: 14px;
+}
+
+.keyboard-shortcuts__row dd {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+}
+
+.keyboard-shortcuts kbd {
+  display: inline-block;
+  min-width: 24px;
+  padding: 1px 6px;
+  border: 1px solid var(--app-border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--app-surface-muted);
+  color: var(--app-text);
+  font-family: inherit;
+  font-size: 12px;
+  text-align: center;
+}
+
+.keyboard-shortcuts__then {
+  margin: 0 4px;
+  color: var(--app-muted);
+  font-size: 12px;
+}

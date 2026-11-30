@@ -1,0 +1,180 @@
+/* Gösterge paneli: üstte özet kartları, altında grafik ve listeler. */
+.dashboard__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--app-space-4, 16px);
+}
+
+.dashboard__stat {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-3, 12px);
+  padding: var(--app-space-4, 16px);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-lg);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow-sm);
+}
+
+.dashboard__stat-icon {
+  display: inline-flex;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--app-radius);
+  background: var(--app-primary-soft);
+  color: var(--app-primary-text);
+  font-size: 18px;
+}
+
+.dashboard__stat--danger .dashboard__stat-icon {
+  background: var(--app-danger-soft);
+  color: var(--app-danger);
+}
+
+.dashboard__stat--candidate .dashboard__stat-icon {
+  background: var(--app-candidate-bg);
+  color: var(--app-candidate-text);
+}
+
+.dashboard__stat-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.dashboard__stat-label {
+  color: var(--app-muted);
+  font-size: 13px;
+}
+
+.dashboard__stat-value {
+  color: var(--app-text);
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.dashboard__stat--danger .dashboard__stat-value {
+  color: var(--app-danger);
+}
+
+.dashboard__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--app-space-4, 16px);
+  align-items: start;
+}
+
+.dashboard__grid > .panel:first-child {
+  grid-row: span 2;
+}
+
+.dashboard__filter {
+  min-width: 180px;
+}
+
+.dashboard__panel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-2, 8px);
+}
+
+.dashboard__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dashboard__list li + li {
+  border-top: 1px solid var(--app-border);
+}
+
+.dashboard__task {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-3, 12px);
+  padding: var(--app-space-2, 8px) var(--app-space-1, 4px);
+  border: 0;
+  border-radius: var(--app-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dashboard__task:hover {
+  background: var(--app-surface-muted);
+}
+
+.dashboard__task:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 1px;
+}
+
+.dashboard__task-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.dashboard__task-title {
+  overflow: hidden;
+  color: var(--app-text);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard__task-meta {
+  overflow: hidden;
+  color: var(--app-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard__task-side {
+  display: flex;
+  flex: none;
+  gap: var(--app-space-1, 4px);
+}
+
+.dashboard__task-side .ant-tag {
+  margin: 0;
+}
+
+@media (max-width: 991px) {
+  .dashboard__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard__grid > .panel:first-child {
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 575px) {
+  .dashboard__task {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* Uzun başlık kartın dışına taşmaz; üç noktayla kısalır. */
+  .dashboard__task-main {
+    width: 100%;
+  }
+}

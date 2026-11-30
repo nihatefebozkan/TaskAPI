@@ -1,0 +1,4 @@
+/* Sayfa bulunamadı ekranı: boş durum sayfanın üst kısmında, ortalı. */
+.not-found .empty-state {
+  padding: 64px 24px;
+}

@@ -1,0 +1,101 @@
+/* Görev detayındaki alt görevler. */
+.task-subtasks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.task-subtasks__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.task-subtasks__heading {
+  margin: 0;
+  color: var(--app-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.task-subtasks__progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--app-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.task-subtasks__progress .ant-progress {
+  flex: 1;
+  margin: 0;
+}
+
+.task-subtasks__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md, 8px);
+  list-style: none;
+}
+
+.task-subtasks__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 4px 10px;
+}
+
+.task-subtasks__item + .task-subtasks__item {
+  border-top: 1px solid var(--app-border);
+}
+
+.task-subtasks__title {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--app-text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+button.task-subtasks__title {
+  cursor: text;
+}
+
+.task-subtasks__item--done .task-subtasks__title {
+  color: var(--app-muted);
+  text-decoration: line-through;
+}
+
+/* Fareyle kullanılan ekranda sil düğmesi satırın üstüne gelince görünür; dokunmatikte hep görünür. */
+@media (hover: hover) {
+  .task-subtasks__delete {
+    opacity: 0;
+  }
+
+  .task-subtasks__item:hover .task-subtasks__delete,
+  .task-subtasks__delete:focus-visible {
+    opacity: 1;
+  }
+}
+
+.task-subtasks__add {
+  display: flex;
+  gap: 6px;
+}
+
+.task-subtasks__empty {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: 14px;
+}

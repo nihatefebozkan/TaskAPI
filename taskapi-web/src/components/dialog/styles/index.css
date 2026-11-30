@@ -1,0 +1,75 @@
+/* Uygulamadaki tüm pencereler: başlık şeridi, kaydırılabilir gövde, ayrık alt düğme şeridi. */
+.dialog .ant-modal-container,
+.dialog .ant-modal-content {
+  padding: 0;
+  overflow: hidden;
+  box-shadow: var(--app-shadow-lg);
+}
+
+.dialog .ant-modal-header {
+  margin: 0;
+  padding: 18px 24px 14px;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.dialog .ant-modal-close {
+  top: 16px;
+  inset-inline-end: 16px;
+}
+
+.dialog .ant-modal-body {
+  max-height: min(70dvh, 44rem);
+  padding: 20px 24px;
+  overflow-y: auto;
+}
+
+.dialog .ant-modal-footer {
+  margin: 0;
+  padding: 12px 24px;
+  border-top: 1px solid var(--app-border);
+  background: var(--app-surface-muted);
+}
+
+.dialog__title {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 24px;
+}
+
+.dialog__heading {
+  overflow-wrap: anywhere;
+}
+
+.dialog__description {
+  color: var(--app-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* Telefon: kenarlardan 8px boşluk, üste yaslı, gövde ekran yüksekliği kadar kayar. */
+.dialog.dialog--phone {
+  top: 8px;
+  max-width: calc(100vw - 16px);
+  margin: 0 auto;
+  padding-bottom: 8px;
+}
+
+.dialog--phone .ant-modal-header {
+  padding: 14px 16px 12px;
+}
+
+.dialog--phone .ant-modal-close {
+  top: 12px;
+  inset-inline-end: 12px;
+}
+
+.dialog--phone .ant-modal-body {
+  max-height: calc(100dvh - 140px);
+  padding: 16px;
+}
+
+.dialog--phone .ant-modal-footer {
+  padding: 10px 16px;
+}

@@ -1,0 +1,30 @@
+# TaskAPI backend (.NET 10). Derleme bağlamı: çözüm kökü (TaskAPI klasörü).
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+# Önce proje dosyaları: paketler değişmedikçe restore katmanı önbellekten gelir.
+COPY TaskAPI.API/TaskAPI.API.csproj TaskAPI.API/
+COPY TaskAPI.Core/TaskAPI.Core.csproj TaskAPI.Core/
+COPY TaskAPI.DataAccess/TaskAPI.DataAccess.csproj TaskAPI.DataAccess/
+COPY TaskAPI.Domain/TaskAPI.Domain.csproj TaskAPI.Domain/
+COPY TaskAPI.Service/TaskAPI.Service.csproj TaskAPI.Service/
+RUN dotnet restore TaskAPI.API/TaskAPI.API.csproj
+
+COPY TaskAPI.API/ TaskAPI.API/
+COPY TaskAPI.Core/ TaskAPI.Core/
+COPY TaskAPI.DataAccess/ TaskAPI.DataAccess/
+COPY TaskAPI.Domain/ TaskAPI.Domain/
+COPY TaskAPI.Service/ TaskAPI.Service/
+RUN dotnet publish TaskAPI.API/TaskAPI.API.csproj -c Release -o /app/publish --no-restore /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+WORKDIR /app
+COPY --from=build /app/publish .
+
+# Avatarlar, ekler ve git depoları burada (docker volume). Uygulama "app" kullanıcısıyla çalışır.
+RUN mkdir -p /app/App_Data && chown -R app:app /app/App_Data
+USER app
+
+ENV ASPNETCORE_HTTP_PORTS=8080
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "TaskAPI.API.dll"]

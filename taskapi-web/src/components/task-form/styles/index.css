@@ -1,0 +1,10 @@
+.task-form__section {
+  margin: 4px 0 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--app-border);
+  color: var(--app-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}

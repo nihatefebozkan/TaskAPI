@@ -1,0 +1,193 @@
+.app-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 20px 12px 16px;
+  background: var(--app-surface);
+}
+
+/* Masaüstü: sol tarafta sabit, açılır kapanır sütun. */
+@media (min-width: 992px) {
+  .app-sidebar:not(.app-sidebar--mobile) {
+    position: sticky;
+    top: 0;
+    width: 248px;
+    height: 100vh;
+    flex-shrink: 0;
+    border-right: 1px solid var(--app-border);
+    transition: width 0.2s ease;
+  }
+
+  /* :not(...) seçicisi daha güçlü olduğundan daraltma genişliği aynı ağırlıkla yazılır. */
+  .app-sidebar.app-sidebar--collapsed:not(.app-sidebar--mobile) {
+    width: 76px;
+    padding-inline: 10px;
+  }
+}
+
+/* Telefon/tablet: ince üst şerit; menü soldan kayan çekmecede. */
+.app-sidebar--mobile {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.app-sidebar__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 8px;
+}
+
+.app-sidebar--collapsed .app-sidebar__top {
+  flex-direction: column;
+  padding: 0;
+}
+
+.app-sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.app-sidebar__link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--app-radius-sm);
+  color: var(--app-muted);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 150ms, color 150ms;
+}
+
+.app-sidebar__link:hover {
+  background: var(--app-surface-muted);
+  color: var(--app-text);
+}
+
+.app-sidebar__link--active,
+.app-sidebar__link--active:hover {
+  background: var(--app-primary-soft);
+  color: var(--app-primary-text);
+  font-weight: 600;
+}
+
+.app-sidebar--collapsed .app-sidebar__link {
+  justify-content: center;
+  padding: 10px 0;
+}
+
+.app-sidebar__footer {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--app-border);
+}
+
+/* Kimlik kutusu: kim olduğumu gösterir; tıklanınca hesap menüsü açılır. */
+.app-sidebar__account {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--app-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+
+.app-sidebar__account:hover,
+.app-sidebar__account[aria-expanded='true'] {
+  background: var(--app-surface-muted);
+}
+
+.app-sidebar__account:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+.app-sidebar__account--compact {
+  justify-content: center;
+  padding: 6px 0;
+}
+
+.app-sidebar__identity {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.app-sidebar__username {
+  overflow: hidden;
+  color: var(--app-text);
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-sidebar__role {
+  color: var(--app-muted);
+  font-size: 12px;
+}
+
+.app-sidebar__chevron {
+  color: var(--app-muted);
+  font-size: 10px;
+}
+
+/* Çekmece içi: gezinme üstte, kimlik kutusu en altta. */
+.app-sidebar__drawer .ant-drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 12px;
+}
+
+/* Telefon: sol üstteki amblem menüyü açar. */
+.app-sidebar__menu-button {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px;
+  margin: -4px;
+  border: 0;
+  border-radius: var(--app-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.app-sidebar__menu-button:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+.app-sidebar__menu-button:active .brand-logo__mark {
+  transform: scale(0.94);
+}
+
+.app-sidebar__menu-button .brand-logo__mark {
+  font-size: 16px;
+  transition: transform 120ms;
+}
+
+/* Telefon hesap menüsü: "Dil" altında açılan diller biraz içeriden başlar. */
+.app-sidebar__language-option {
+  padding-inline-start: 40px !important;
+}

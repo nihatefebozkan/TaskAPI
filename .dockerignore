@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+**/.vs/
+**/App_Data/
+**/node_modules/
+**/dist/
+.git/
+taskapi-web/
+Claude outputs/
+docs/
+*.md
+*.txt
+**/*.user

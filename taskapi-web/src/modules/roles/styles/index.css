@@ -1,0 +1,390 @@
+/* Roller modülü: roles.tsx, system-roles.tsx, project-permissions.tsx (rol atama Kullanıcılar ekranında) */
+.roles__stack {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.roles__name {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    overflow-wrap: anywhere;
+}
+
+.roles__name .ant-tag {
+    margin: 0;
+}
+
+/* Rol penceresinde modül yetki seçimleri: dar ekranda tek, genişte iki sütun. */
+.roles__levels {
+    display: grid;
+    column-gap: 12px;
+}
+
+.roles__select {
+    width: 100%;
+}
+
+.roles__project-select {
+    width: 100%;
+    min-width: 16rem;
+}
+
+@media (min-width: 640px) {
+    .roles__levels {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .roles__project-select {
+        width: 24rem;
+    }
+}
+
+/* Seviye açıklamaları: rol tablosunun altında, panelin kenarlarıyla hizalı. */
+.roles__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    margin: 0;
+    padding: 14px 20px;
+    border-top: 1px solid var(--app-border);
+    background: var(--app-surface-muted);
+    border-radius: 0 0 var(--app-radius-lg) var(--app-radius-lg);
+}
+
+.roles__legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.roles__legend-item dd {
+    margin: 0;
+    color: var(--app-muted);
+}
+
+.roles__legend-item .ant-tag {
+    margin: 0;
+}
+
+/* Rol penceresinde seviye seçeneği: ad ve altında ne izin verdiği. */
+.roles__option {
+    display: flex;
+    flex-direction: column;
+    padding: 2px 0;
+    white-space: normal;
+}
+
+.roles__option-hint {
+    color: var(--app-muted);
+    font-size: 12px;
+}
+
+/* Rol kartları: her rol bir kart; modül yetkileri kompakt satırlar. */
+.roles__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: var(--app-space-4, 16px);
+    margin: 0;
+    padding: var(--app-space-4, 16px) 20px 20px;
+    list-style: none;
+}
+
+.roles__card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius-lg);
+    background: var(--app-surface);
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.roles__card:hover {
+    border-color: var(--app-border-strong);
+    box-shadow: var(--app-shadow-sm);
+}
+
+.roles__card--skeleton {
+    min-height: 11rem;
+    background: var(--app-surface-muted);
+}
+
+.roles__card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.roles__card-icon {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--app-radius);
+    background: var(--app-primary-soft);
+    color: var(--app-primary);
+}
+
+.roles__perms {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    flex: 1;
+}
+
+.roles__perm {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.roles__perm dt {
+    color: var(--app-muted);
+}
+
+.roles__perm dd {
+    margin: 0;
+}
+
+.roles__perm .ant-tag {
+    margin: 0;
+}
+
+.roles__card-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--app-border);
+}
+
+/* Roller: solda liste, sağda seçili rolün ayrıntısı (geniş ekranda yan yana). */
+.roles-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--app-space-4);
+  align-items: start;
+}
+
+@media (min-width: 992px) {
+  .roles-layout {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+}
+
+.roles-list {
+  margin: 0;
+  padding: var(--app-space-1);
+  list-style: none;
+}
+
+.roles-list--skeleton {
+  min-height: 160px;
+}
+
+.roles-list__item {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: var(--app-space-2);
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--app-radius-sm);
+  background: transparent;
+  color: var(--app-text);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.roles-list__item:hover,
+.roles-list__item:focus-visible {
+  background: var(--app-surface-muted);
+}
+
+.roles-list__item--active,
+.roles-list__item--active:hover {
+  background: var(--app-primary-soft);
+  color: var(--app-primary-text);
+  font-weight: 600;
+}
+
+.roles-list__icon {
+  color: var(--app-primary);
+}
+
+.roles-list__name {
+  display: inline-flex;
+  min-width: 0;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.roles-list__name .ant-tag {
+  margin: 0;
+  font-weight: 400;
+}
+
+.roles-list__count {
+  color: var(--app-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.roles-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-4);
+}
+
+.roles-detail__name {
+  display: flex;
+  max-width: 420px;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.roles-detail__actions {
+  display: inline-flex;
+  gap: var(--app-space-2);
+}
+
+.roles-matrix {
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius);
+}
+
+.roles-matrix__head,
+.roles-matrix__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--app-space-3);
+  padding: 12px 16px;
+}
+
+.roles-matrix__head {
+  border-bottom: 1px solid var(--app-border);
+  background: var(--app-surface-muted);
+  color: var(--app-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.roles-matrix__row + .roles-matrix__row {
+  border-top: 1px solid var(--app-border);
+}
+
+.roles-matrix__module {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.roles-matrix__hint {
+  color: var(--app-muted);
+  font-size: 12px;
+}
+
+@media (max-width: 575px) {
+  .roles-matrix__head,
+  .roles-matrix__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Üye yetkileri: her üye bir kart; yetkiler açıklamalı anahtarlarla açılıp kapanır, değişiklik hemen kaydedilir. */
+.roles__member-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 16px;
+    padding: 16px;
+}
+
+.roles__member-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius);
+    background: var(--app-surface);
+}
+
+.roles__member-card[aria-busy='true'] {
+    opacity: 0.85;
+}
+
+.roles__member-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--app-border);
+}
+
+.roles__member-count {
+    color: var(--app-muted);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.roles__permission-list {
+    margin: 0;
+    padding: 4px 0;
+    list-style: none;
+}
+
+.roles__permission {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 16px;
+}
+
+.roles__permission + .roles__permission {
+    border-top: 1px dashed var(--app-border);
+}
+
+.roles__permission-text {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+    cursor: pointer;
+}
+
+.roles__permission-name {
+    color: var(--app-text);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.roles__permission--on .roles__permission-name {
+    color: var(--app-primary-text);
+}
+
+.roles__permission-hint {
+    color: var(--app-muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.roles-matrix__level {
+    color: var(--app-text);
+    font-size: 13px;
+    font-weight: 600;
+}

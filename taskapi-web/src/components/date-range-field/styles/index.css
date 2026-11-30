@@ -1,0 +1,26 @@
+.date-range-field {
+  width: 100%;
+}
+
+/* Telefonda ikinci ay gizlenir; hazır aralıklar takvimin üstünde yatay sıralanır. */
+.date-range-field__popup--phone .ant-picker-panels > .ant-picker-panel:last-child {
+  display: none;
+}
+
+.date-range-field__popup--phone .ant-picker-panels > .ant-picker-panel:first-child .ant-picker-header-next-btn,
+.date-range-field__popup--phone .ant-picker-panels > .ant-picker-panel:first-child .ant-picker-header-super-next-btn {
+  visibility: visible !important;
+}
+
+.date-range-field__popup--phone .ant-picker-panel-layout {
+  flex-direction: column;
+}
+
+.date-range-field__popup--phone .ant-picker-presets ul {
+  display: flex;
+  max-width: calc(100vw - 32px);
+  height: auto;
+  flex-wrap: wrap;
+  border-inline-end: 0;
+  border-bottom: 1px solid var(--app-border);
+}

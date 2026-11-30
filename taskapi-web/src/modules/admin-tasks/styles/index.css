@@ -1,0 +1,71 @@
+/* Admin Görevler: üstte süzgeç satırı, altında tıklanabilir tablo. */
+.admin-tasks__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-2);
+}
+
+.admin-tasks__search {
+  width: 260px;
+  max-width: 100%;
+}
+
+.admin-tasks__select {
+  min-width: 170px;
+}
+
+.admin-tasks__row {
+  cursor: pointer;
+}
+
+.admin-tasks__row--deleted td {
+  color: var(--app-muted);
+}
+
+.admin-tasks__title {
+  display: flex;
+  min-width: 140px;
+  max-width: 260px;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+/* Telefon: arama tam genişlik, süzgeçler iki sütun. */
+@media (max-width: 575px) {
+  .admin-tasks__filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-tasks__search {
+    width: 100%;
+    grid-column: 1 / -1;
+  }
+
+  .admin-tasks__select {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .admin-tasks__filters .ant-checkbox-wrapper {
+    grid-column: 1 / -1;
+  }
+}
+
+.admin-tasks__id,
+.admin-tasks__muted {
+  color: var(--app-muted);
+  font-size: 12px;
+}
+
+.admin-tasks__project {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-tasks__project .ant-tag {
+  margin: 0;
+}

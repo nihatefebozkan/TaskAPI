@@ -1,0 +1,35 @@
+.member-list {
+  display: flex;
+  min-width: 15rem;
+  max-height: 18rem;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.member-list__item {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 10px;
+  padding: var(--app-space-2);
+  border-radius: var(--app-radius-sm);
+  font-size: 14px;
+}
+
+.member-list__item:hover {
+  background: var(--app-surface-muted);
+}
+
+.member-list__name {
+  min-width: 0;
+  flex: 1;
+  color: var(--app-text);
+  overflow-wrap: anywhere;
+}
+
+.member-list__item .ant-tag {
+  margin: 0;
+}

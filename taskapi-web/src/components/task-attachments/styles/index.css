@@ -1,0 +1,135 @@
+/* Görev detayındaki ekler. */
+.task-attachments {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.task-attachments__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.task-attachments__heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--app-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.task-attachments__count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--app-surface-muted);
+  color: var(--app-muted);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.task-attachments__drop {
+  padding: 12px;
+  border: 1px dashed var(--app-border-strong, var(--app-border));
+  border-radius: var(--app-radius-md, 8px);
+  color: var(--app-muted);
+  font-size: 13px;
+  text-align: center;
+  transition: border-color 150ms, background 150ms;
+}
+
+.task-attachments__drop--active {
+  border-color: var(--app-primary);
+  background: var(--app-surface-muted);
+  color: var(--app-text);
+}
+
+.task-attachments__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md, 8px);
+  list-style: none;
+}
+
+.task-attachments__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+}
+
+.task-attachments__item + .task-attachments__item {
+  border-top: 1px solid var(--app-border);
+}
+
+.task-attachments__icon {
+  color: var(--app-muted);
+  font-size: 18px;
+}
+
+.task-attachments__info {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.task-attachments__name {
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--app-primary);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.task-attachments__name:hover {
+  text-decoration: underline;
+}
+
+.task-attachments__meta {
+  color: var(--app-muted);
+  font-size: 12px;
+}
+
+.task-attachments__empty {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: 14px;
+}
+
+.task-attachments__buttons {
+  display: inline-flex;
+  gap: 6px;
+}
+
+/* Dar ekranda başlık ve düğmeler alt satıra iner, pencereden taşmaz. */
+.task-attachments__head {
+  flex-wrap: wrap;
+}
+
+.task-attachments__buttons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Dokunmatik ekranda sürükle-bırak ipucu gereksiz. */
+@media (hover: none) {
+  .task-attachments__drop--idle {
+    display: none;
+  }
+}

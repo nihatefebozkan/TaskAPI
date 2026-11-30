@@ -1,0 +1,38 @@
+.notice-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Modal ve panel içinde altındaki form/tablo ile arasını açar. */
+.notice-stack--inset {
+  margin-bottom: 16px;
+}
+
+/* Sol kenarda ince renk şeridi: tür, renk körlüğünde de ikonla birlikte ayırt edilir. */
+.notice-stack__item {
+  border-left-width: 3px;
+  animation: notice-in 180ms ease-out;
+}
+
+.notice-stack__item .ant-alert-title {
+  font-weight: 500;
+}
+
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice-stack__item {
+    animation: none;
+  }
+}

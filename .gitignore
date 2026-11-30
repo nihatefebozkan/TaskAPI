@@ -480,3 +480,7 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# TaskAPI: sunucuda oluşan dosyalar (kaynak depoları ve profil resimleri)
+**/App_Data/repos/
+**/App_Data/avatars/

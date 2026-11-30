@@ -1,0 +1,91 @@
+/* Değişiklik görüntüleyici: üstte özet ve dosya listesi, altta dosya dosya satır farkları. */
+.diff-viewer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-3);
+}
+
+.diff-viewer__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-2);
+  font-weight: 600;
+}
+
+.diff-viewer__add {
+  color: var(--app-success);
+}
+
+.diff-viewer__del {
+  color: var(--app-danger);
+}
+
+.diff-viewer__files {
+  max-height: 180px;
+  margin: 0;
+  padding: var(--app-space-2) var(--app-space-3);
+  overflow-y: auto;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius);
+  list-style: none;
+}
+
+.diff-viewer__files li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--app-space-2);
+  padding: 3px 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.diff-viewer__counts .ant-tag {
+  margin: 0;
+}
+
+.diff-viewer__file {
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius);
+}
+
+.diff-viewer__file-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-2);
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--app-border);
+  background: var(--app-surface-muted);
+}
+
+.diff-viewer__file-head .ant-tag {
+  margin: 0;
+}
+
+.diff-viewer__path {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.diff-viewer__binary {
+  margin: 0;
+  padding: 12px;
+  color: var(--app-muted);
+}
+
+/* react-diff-view tablosu: yatay kaydırılabilir, satır numaraları soluk. */
+.diff-viewer__file .diff {
+  display: block;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.diff-viewer__file .diff-gutter {
+  color: var(--app-muted);
+}

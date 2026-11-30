@@ -1,0 +1,13 @@
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tag-list .ant-tag {
+  margin: 0;
+}
+
+.tag-list__empty {
+  color: var(--app-muted);
+}

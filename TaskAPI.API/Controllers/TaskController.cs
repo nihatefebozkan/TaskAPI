@@ -1,8 +1,9 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using TaskAPI.Application.Dtos;
-using TaskAPI.Application.Interfaces;
 using TaskAPI.Core.Helpers;
+using TaskAPI.Core.Middleware;
+using TaskAPI.Domain.Dtos;
+using TaskAPI.Domain.Interfaces;
 
 
 namespace TaskAPI.API.Controllers
@@ -12,20 +13,7 @@ namespace TaskAPI.API.Controllers
     [Route("api/[controller]")]
     public class TaskController(ITaskService taskService, ILogger<TaskController> logger, IHttpContextAccessor httpContextAccessor) : ControllerBase
     {
-        [HttpGet("{id}")]
-        public async Task<IActionResult> Get(int id) //dto gidecek
-        {
-            return await MethodExecutor.ExecuteAsync<IActionResult>(
-                async () =>
-                {
-                    var task = await taskService.Get(id) ?? throw new ArgumentException("Task not found.");
-
-                    return Ok(task);
-
-                }, logger, httpContextAccessor, nameof(Get));
-        }
-
-        [HttpPost]
+        [HttpPost("Create")]
         public async Task<IActionResult> Create(TaskDto dto)
         {
             return await MethodExecutor.ExecuteAsync(
@@ -39,7 +27,8 @@ namespace TaskAPI.API.Controllers
 
         }
 
-        [HttpPut("{id}")]
+        [HttpPost("Update")] //post
+        //[HttpPut("{id}")] //post
         public async Task<IActionResult> Update(int id, TaskDto dto)
         {
             return await MethodExecutor.ExecuteAsync(
@@ -50,6 +39,32 @@ namespace TaskAPI.API.Controllers
                      return Ok(task);
 
                  }, logger, httpContextAccessor, nameof(Update));
+        }
+
+        [HttpGet("{id}")]
+        public async Task<IActionResult> Get(int id) //dto gidecek
+        {
+            return await MethodExecutor.ExecuteAsync<IActionResult>(
+                async () =>
+                {
+                    var task = await taskService.Get(id) ?? throw new ArgumentException("Task not found.");
+
+                    return Ok(task);
+
+                }, logger, httpContextAccessor, nameof(Get));
+        }
+
+        [HttpGet("GetAll")]
+        public async Task<IActionResult> GetAll([FromQuery] TaskFilterDto filter)
+        {
+            return await MethodExecutor.ExecuteAsync(
+                async () =>
+                {
+                    var tasks = await taskService.GetAll(filter) ?? throw new ArgumentException("No tasks found.");
+
+                    return Ok(tasks);
+
+                }, logger, httpContextAccessor, nameof(GetAll));
         }
 
         [HttpDelete("{id}")]
@@ -67,19 +82,70 @@ namespace TaskAPI.API.Controllers
                 }, logger, httpContextAccessor, nameof(Delete));
         }
 
-        [HttpGet]
-        public async Task<IActionResult> GetAll()
+        [HttpGet("Deleted")]
+        public async Task<IActionResult> Deleted(int projectId)
         {
             return await MethodExecutor.ExecuteAsync(
                 async () =>
                 {
-                    await System.Threading.Tasks.Task.Delay(1000);
-
-                    var tasks = await taskService.GetAll() ?? throw new ArgumentException("No tasks found.");
+                    var tasks = await taskService.GetDeleted(projectId);
 
                     return Ok(tasks);
 
-                }, logger, httpContextAccessor, nameof(GetAll));
+                }, logger, httpContextAccessor, nameof(Deleted));
+        }
+
+        [HttpPost("Restore")]
+        public async Task<IActionResult> Restore(int id)
+        {
+            return await MethodExecutor.ExecuteAsync(
+                async () =>
+                {
+                    var task = await taskService.Restore(id);
+
+                    return Ok(task);
+
+                }, logger, httpContextAccessor, nameof(Restore));
+        }
+
+        [HttpPost("Take")]
+        public async Task<IActionResult> Take(int id)
+        {
+            return await MethodExecutor.ExecuteAsync(
+                async () =>
+                {
+                    var task = await taskService.Take(id);
+
+                    return Ok(task);
+
+                }, logger, httpContextAccessor, nameof(Take));
+        }
+
+        [RequireAdmin]
+        [HttpGet("AdminList")]
+        public async Task<IActionResult> AdminList([FromQuery] AdminTaskFilterDto filter)
+        {
+            return await MethodExecutor.ExecuteAsync(
+                async () =>
+                {
+                    var tasks = await taskService.GetAllForAdmin(filter);
+
+                    return Ok(tasks);
+
+                }, logger, httpContextAccessor, nameof(AdminList));
+        }
+
+        [HttpPost("Release")]
+        public async Task<IActionResult> Release(int id)
+        {
+            return await MethodExecutor.ExecuteAsync(
+                async () =>
+                {
+                    var task = await taskService.Release(id);
+
+                    return Ok(task);
+
+                }, logger, httpContextAccessor, nameof(Release));
         }
     }
 }

@@ -1,0 +1,97 @@
+/* Bildirim paneli: başlık satırı, kaydırılabilir liste; okunmamışlar vurgulu. */
+.notification-bell__panel {
+  width: min(360px, calc(100vw - 32px));
+}
+
+.notification-bell__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-2);
+  padding-bottom: var(--app-space-2);
+  border-bottom: 1px solid var(--app-border);
+}
+
+.notification-bell__list {
+  max-height: 420px;
+  margin: 0;
+  padding: var(--app-space-1) 0 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.notification-bell__item {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--app-radius-sm);
+  background: transparent;
+  color: var(--app-text);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.notification-bell__item:hover,
+.notification-bell__item:focus-visible {
+  background: var(--app-surface-muted);
+}
+
+.notification-bell__item--unread {
+  position: relative;
+  padding-left: 22px;
+}
+
+.notification-bell__item--unread::before {
+  position: absolute;
+  top: 16px;
+  left: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--app-primary);
+  content: '';
+}
+
+.notification-bell__project {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.notification-bell__body {
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.notification-bell__time {
+  color: var(--app-muted);
+  font-size: 12px;
+}
+
+/* Telefon: üstten açılan tam genişlik bildirim menüsü; üst şeridin altında başlar. */
+.notification-bell__sheet .ant-drawer-content-wrapper {
+  top: 53px;
+  height: auto !important;
+  max-height: calc(100dvh - 53px);
+  box-shadow: var(--app-shadow-lg);
+}
+
+.notification-bell__sheet .ant-drawer-mask {
+  top: 53px;
+}
+
+.notification-bell__sheet .ant-drawer-body {
+  padding: 12px 16px 16px;
+}
+
+.notification-bell__sheet .notification-bell__panel {
+  width: 100%;
+}
+
+.notification-bell__sheet .notification-bell__list {
+  max-height: calc(100dvh - 160px);
+}

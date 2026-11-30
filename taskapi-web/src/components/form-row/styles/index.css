@@ -1,0 +1,14 @@
+.form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 16px;
+}
+
+/* Sütun sayısı satırdaki görünür alan kadar olur; gizli alan (ör. oluştururken Durum) yer kaplamaz. */
+@media (min-width: 560px) {
+  .form-row {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+}

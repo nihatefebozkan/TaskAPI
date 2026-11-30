@@ -1,0 +1,159 @@
+/* Kullanıcı tablosu: satırın tamamı tıklanabilir, detay paneli açar. */
+.users__row {
+    cursor: pointer;
+}
+
+/* Kullanıcı detayı yan paneli (user-detail.tsx) */
+.user-detail .ant-drawer-body {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.user-detail__identity {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.user-detail__name-block {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.user-detail__name {
+    color: var(--app-text);
+    font-size: 18px;
+    overflow-wrap: anywhere;
+}
+
+.user-detail__badges .ant-tag {
+    margin: 0;
+}
+
+.user-detail__meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: var(--app-muted);
+    font-size: 13px;
+}
+
+.user-detail__section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 16px;
+    border-top: 1px solid var(--app-border);
+}
+
+.user-detail__section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.user-detail__heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: var(--app-text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.user-detail__hint {
+    margin: 0;
+    color: var(--app-muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.user-detail__select {
+    width: 100%;
+}
+
+.user-detail__editor {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.user-detail__editor-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+/* Kritik yetki işlemi ayrı ve uyarı tonunda. */
+.user-detail__section--danger {
+    align-items: flex-start;
+}
+
+/* Kullanıcı detayında kayıtlı projeler: proje başına satır, rol etiketi ve ek yetkiler. */
+.user-detail__count {
+    min-width: 22px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--app-surface-muted);
+    color: var(--app-muted);
+    font-size: 12px;
+    line-height: 22px;
+    text-align: center;
+}
+
+.user-detail__projects {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.user-detail__project {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius);
+}
+
+.user-detail__project--closed {
+    background: var(--app-surface-muted);
+}
+
+.user-detail__project-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.user-detail__project-head .ant-tag {
+    margin: 0;
+}
+
+.user-detail__project-name {
+    min-width: 0;
+    color: var(--app-text);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.user-detail__project-meta {
+    color: var(--app-muted);
+    font-size: 12px;
+}
+
+/* Satır sonundaki işlem menüsü düğmesi: dokunmatik için yeterli alan. */
+.users__menu {
+    min-width: 32px;
+    min-height: 32px;
+}
