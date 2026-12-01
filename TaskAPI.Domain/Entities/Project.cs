@@ -24,5 +24,7 @@
         public DateTime? ClosedAt { get; set; }
         // Mevcut yöneticinin yönetici olduğu an (devirde güncellenir; boşsa CreatedAt).
         public DateTime? ManagerSince { get; set; }
+        // Sıradaki görevin numarası; silinen görevin numarası tekrar kullanılmaz.
+        public int NextTaskNumber { get; set; } = 1;
     }
 }

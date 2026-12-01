@@ -31,6 +31,11 @@ public partial class Program
             scope.ServiceProvider
                 .GetRequiredService<AdminSeeder>()
                 .Seed();
+
+            // Görev numaraları ve commit ↔ görev bağları eksikse tamamlanır.
+            scope.ServiceProvider
+                .GetRequiredService<DataBackfill>()
+                .Run();
         }
 
         // nginx arkasında: gerçek istemci adresi ve şema X-Forwarded-* başlıklarından okunur.

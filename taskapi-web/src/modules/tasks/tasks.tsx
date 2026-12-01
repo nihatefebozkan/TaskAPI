@@ -19,7 +19,7 @@ import { getProject, getProjectColumns, getProjectMembers } from '../../utils/pr
 import { getLabels, setTaskLabels } from '../../utils/labels'
 import type { ProjectLabel } from '../../types/comment'
 import { dayEndToApi, dayStartToApi, formatDate, formatDay, parseDate, toLocalDay } from '../../utils/date'
-import { createTask, deleteTask, getTask, getTasks, releaseTask, takeTask, updateTask } from '../../utils/tasks'
+import { createTask, deleteTask, getTask, getTasks, releaseTask, takeTask, taskCode, updateTask } from '../../utils/tasks'
 import { getErrorKey as toErrorKey } from '../../utils/errors'
 import { taskPriorityKeys, taskStateKeys } from '../../common/task-labels'
 import { useCurrentUser } from '../../context/current-user'
@@ -29,9 +29,11 @@ import type { StatItem } from '../../components'
 import DeletedTasks from './deleted-tasks'
 import ProjectSettings from '../projects/project-settings'
 import ProjectMembers from '../projects/project-members'
+import ProjectContributions from '../projects/project-contributions'
 import ProjectSummaryView from './project-summary'
 import ProjectSources from './project-sources'
 import SourceUpdateNotice from './source-update-notice'
+import TaskCommits from './task-commits'
 import './styles/index.css'
 
 type TasksPageProps = {
@@ -476,11 +478,13 @@ export default function TasksPage({ onSessionExpired }: TasksPageProps) {
     // Detay penceresi panodaki güncel görevi gösterir; durum değişince ya da yenilenince birlikte güncellenir.
     const detailTask = selected ? tasks.find(task => task.id === selected.id) ?? selected : null
     const searchText = boardView.search?.toLocaleLowerCase(language) ?? ''
+    // "T-3", "t3", "#3" ya da "3" yazılırsa o numaralı görev de bulunur (T-30 değil).
+    const searchNumber = /^(?:t-?|#)?(\d+)$/i.exec(searchText.trim())?.[1]
     const visibleTasks = tasks.filter(task => {
         if (searchText) {
-            const haystack = ((task.title ?? '') + ' ' + (task.description ?? '') + ' #' + task.id)
-                .toLocaleLowerCase(language)
-            if (!haystack.includes(searchText)) return false
+            const haystack = ((task.title ?? '') + ' ' + (task.description ?? '')).toLocaleLowerCase(language)
+            const numberMatch = searchNumber !== undefined && task.number === Number(searchNumber)
+            if (!numberMatch && !haystack.includes(searchText)) return false
         }
 
         if (boardView.assignee === 'me') {
@@ -655,12 +659,15 @@ export default function TasksPage({ onSessionExpired }: TasksPageProps) {
             )}
 
             {pageView === 'members' && project && !project.isPersonal && (
-                <ProjectMembers
-                    embedded
-                    project={project}
-                    onClose={() => navigate('/projects')}
-                    onChanged={() => setReload(current => current + 1)}
-                />
+                <>
+                    <ProjectMembers
+                        embedded
+                        project={project}
+                        onClose={() => navigate('/projects')}
+                        onChanged={() => setReload(current => current + 1)}
+                    />
+                    <ProjectContributions projectId={project.id} reloadKey={reload} onOpenTask={id => showDetails(id)} />
+                </>
             )}
 
             {pageView === 'sources' && project && (
@@ -714,7 +721,7 @@ export default function TasksPage({ onSessionExpired }: TasksPageProps) {
                 busy={busy}
                 width={640}
                 title={t(view === 'edit' ? 'taskUi.editTask' : 'taskUi.newTask')}
-                description={view === 'edit' && selected ? '#' + selected.id + ' · ' + (selected.title ?? '') : project?.name ?? undefined}
+                description={view === 'edit' && selected ? taskCode(selected.number) + ' · ' + (selected.title ?? '') : project?.name ?? undefined}
                 okText={t('taskUi.save')}
                 cancelText={t('taskUi.cancel')}
                 onOk={() => editorForm.submit()}
@@ -787,6 +794,7 @@ export default function TasksPage({ onSessionExpired }: TasksPageProps) {
                                 reloadKey={reload}
                             />
                         }
+                        extra={<TaskCommits taskId={detailTask.id} taskNumber={detailTask.number} reloadKey={reload} />}
                         onEdit={() => {
                             // Düzenleyiciye geçerken adres temizlenir; kapanınca pano kalır.
                             setQuery({ task: undefined })

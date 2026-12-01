@@ -89,6 +89,7 @@ namespace TaskAPI.API
             services.AddSingleton<IPepperKeyProvider, KeyHelper>();
             services.AddScoped<IPasswordHasher, PasswordHasher>();
             services.AddScoped<AdminSeeder>();
+            services.AddScoped<DataBackfill>();
             services.AddHttpContextAccessor();
             services.AddAutoMapper(configuration => { }, typeof(MappingProfile));
             services.AddJwtAuthentication(configuration);

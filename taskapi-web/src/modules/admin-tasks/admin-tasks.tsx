@@ -10,7 +10,7 @@ import { taskPriorityKeys, taskPriorityTagColors, taskStateKeys } from '../../co
 import { TaskPriorities, TaskStates } from '../../types/task'
 import type { AdminTaskFilters, AdminTaskItem, TaskPriority, TaskState } from '../../types/task'
 import type { ProjectItem } from '../../types/project'
-import { getAdminTasks } from '../../utils/tasks'
+import { getAdminTasks, taskCode } from '../../utils/tasks'
 import { getProjects } from '../../utils/projects'
 import { formatDate, formatDay } from '../../utils/date'
 import { getErrorKey } from '../../utils/errors'
@@ -135,7 +135,7 @@ export default function AdminTasksPage() {
       render: (_, item) => (
         <div className="admin-tasks__title">
           <span>{item.task.title || '—'}</span>
-          <span className="admin-tasks__id">#{item.task.id}</span>
+          <span className="admin-tasks__id">{taskCode(item.task.number)}</span>
         </div>
       ),
     },

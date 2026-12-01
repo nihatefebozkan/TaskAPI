@@ -10,6 +10,7 @@ export type ProfileResponse = {
   username: string;
   culture: string;
   theme: string;
+  gitHubLogin: string | null;
 };
 export type ChangePasswordRequest = {
   currentPassword: string;

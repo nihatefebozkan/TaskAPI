@@ -87,6 +87,31 @@ namespace TaskAPI.API.Controllers
                 }, logger, httpContextAccessor, nameof(Download));
         }
 
+        [HttpGet("TaskCommits")]
+        public async Task<IActionResult> TaskCommits(int taskId)
+        {
+            return await MethodExecutor.ExecuteAsync(
+                async () => Ok(await sourceService.GetTaskCommits(taskId)),
+                logger, httpContextAccessor, nameof(TaskCommits));
+        }
+
+        // days: 7, 30, 90 ya da 0 (tümü).
+        [HttpGet("Stats")]
+        public async Task<IActionResult> Stats(int projectId, int days = 30)
+        {
+            return await MethodExecutor.ExecuteAsync(
+                async () => Ok(await sourceService.GetStats(projectId, days)),
+                logger, httpContextAccessor, nameof(Stats));
+        }
+
+        [HttpPost("MapAuthor")]
+        public async Task<IActionResult> MapAuthor(SourceAuthorMapDto dto)
+        {
+            return await MethodExecutor.ExecuteAsync(
+                async () => Ok(await sourceService.MapAuthor(dto)),
+                logger, httpContextAccessor, nameof(MapAuthor));
+        }
+
         // GitHub → Settings → Webhooks: Payload URL bu adres, Content type application/json, Secret bağlantı ekranındaki sır.
         // İmza doğrulanır; senkron arka planda yapılır (GitHub 10 saniye bekler).
         [AllowAnonymous]
@@ -115,10 +140,18 @@ namespace TaskAPI.API.Controllers
             try
             {
                 using var document = JsonDocument.Parse(body);
-                var gitRef = document.RootElement.TryGetProperty("ref", out var value) ? value.GetString() : null;
+                var root = document.RootElement;
+                var gitRef = root.TryGetProperty("ref", out var value) ? value.GetString() : null;
 
                 if (gitRef is not null && await syncRunner.IsTrackedBranch(projectId, gitRef))
+                {
+                    // Dal silme olayı push sayılmaz.
+                    var deleted = root.TryGetProperty("deleted", out var deletedValue) && deletedValue.ValueKind == JsonValueKind.True;
+                    if (!deleted)
+                        await syncRunner.RecordPush(projectId, ReadPush(root));
+
                     syncQueue.Enqueue(projectId);
+                }
             }
             catch (JsonException)
             {
@@ -126,6 +159,28 @@ namespace TaskAPI.API.Controllers
             }
 
             return Accepted();
+        }
+
+        // Push eden: GitHub hesabı (sender.login); adı ve e-postası pusher'dan.
+        private static GitHubPushInfo ReadPush(JsonElement root)
+        {
+            static string? Text(JsonElement element, string name) =>
+                element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+            var pusher = root.TryGetProperty("pusher", out var pusherElement) ? pusherElement : default;
+            var sender = root.TryGetProperty("sender", out var senderElement) ? senderElement : default;
+            var commits = root.TryGetProperty("commits", out var commitsElement) && commitsElement.ValueKind == JsonValueKind.Array
+                ? commitsElement.EnumerateArray().Select(commit => Text(commit, "id")).OfType<string>().ToList()
+                : [];
+
+            return new GitHubPushInfo
+            {
+                PusherLogin = Text(sender, "login") ?? Text(pusher, "name"),
+                PusherName = Text(pusher, "name") ?? Text(sender, "login") ?? "?",
+                PusherEmail = Text(pusher, "email"),
+                HeadSha = Text(root, "after") ?? string.Empty,
+                Shas = commits,
+            };
         }
     }
 }

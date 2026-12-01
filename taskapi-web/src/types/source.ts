@@ -71,3 +71,89 @@ export type SourceFile = {
   content: string | null
   url: string
 }
+
+export type TaskCommit = SourceCommit & {
+  /** Commit'in eşleştiği TaskAPI kullanıcısı. */
+  username: string | null
+}
+
+export type TaskCommitList = {
+  isConnected: boolean
+  items: TaskCommit[]
+}
+
+export type SourceTaskRef = {
+  number: number
+  taskId: number | null
+  title: string | null
+}
+
+export type SourceLastActivity = {
+  at: string
+  /** true: webhook'tan gelen gerçek push anı; false: son commit zamanı. */
+  isPush: boolean
+  sha: string
+  message: string
+  url: string
+  commitCount: number
+  tasks: SourceTaskRef[]
+}
+
+export type SourceFolderShare = { path: string; changes: number; share: number }
+
+export type SourceContributor = {
+  key: string
+  userId: number | null
+  displayName: string
+  gitHubLogin: string | null
+  isMember: boolean
+  isMe: boolean
+  rank: number
+  commits: number
+  additions: number
+  deletions: number
+  activeDays: number
+  linkedTasks: number
+  unlinkedCommits: number
+  topFolders: SourceFolderShare[]
+  last: SourceLastActivity | null
+}
+
+export type SourceActivityBucket = {
+  start: string
+  total: number
+  counts: Record<string, number>
+}
+
+export type SourceFolderStats = {
+  path: string
+  total: number
+  byContributor: Record<string, number>
+}
+
+export type SourceUnmatchedAuthor = {
+  key: string
+  name: string
+  login: string | null
+  email: string | null
+  commits: number
+  lastAt: string
+}
+
+/** Üyeler ekranı → Kod katkıları. Yönetici herkesi görür; üye yalnız kendi satırını ve genel grafiği. */
+export type SourceStats = {
+  isConnected: boolean
+  canManage: boolean
+  hasWebhookPushes: boolean
+  days: number
+  bucket: 'day' | 'week'
+  totalCommits: number
+  totalAdditions: number
+  totalDeletions: number
+  activeContributors: number
+  activity: SourceActivityBucket[]
+  contributors: SourceContributor[]
+  folders: SourceFolderStats[]
+  unmatchedAuthors: SourceUnmatchedAuthor[]
+  members: { userId: number; username: string }[]
+}

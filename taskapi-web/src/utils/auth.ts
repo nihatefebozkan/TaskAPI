@@ -292,6 +292,11 @@ export async function changePassword(
   }
 }
 
+/** GitHub kullanıcı adını kaydeder (boşsa kaldırır); commit'ler bu adla kişiye bağlanır. */
+export function changeGitHubLogin(login: string): Promise<ProfileResponse> {
+  return authenticatedRequest<ProfileResponse>(`api/Auth/GitHub?login=${encodeURIComponent(login)}`, { method: 'POST' })
+}
+
 /** Tema tercihini (system / light / dark) hesaba kaydeder. */
 export async function changeTheme(theme: string): Promise<void> {
   await authenticatedRequest<boolean>(`api/Auth/Theme?theme=${encodeURIComponent(theme)}`, { method: 'POST' })

@@ -2,6 +2,7 @@ import type { TaskPriority, TaskState } from './task'
 
 export type DashboardTask = {
   id: number
+  number: number
   title: string
   projectId: number
   projectName: string

@@ -14,6 +14,8 @@ namespace TaskAPI.Domain.Entities
         private Task() { } // for EF Core nullability
 
         public int Id { get; set; }
+        // Projeye özel sıra numarası (T-3). Id tüm sistemde ortaktır; kullanıcı ve commit mesajları bu numarayı kullanır.
+        public int Number { get; set; }
         public string Title { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }

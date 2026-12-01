@@ -111,6 +111,7 @@ namespace TaskAPI.DataAccess.External
                     ? login.GetString()
                     : null,
                 CommittedAt = ReadDate(committer) ?? ReadDate(author) ?? DateTime.UtcNow,
+                ParentCount = root.TryGetProperty("parents", out var parents) && parents.ValueKind == JsonValueKind.Array ? parents.GetArrayLength() : 1,
                 Additions = stats.ValueKind == JsonValueKind.Object ? stats.GetProperty("additions").GetInt32() : 0,
                 Deletions = stats.ValueKind == JsonValueKind.Object ? stats.GetProperty("deletions").GetInt32() : 0,
             };

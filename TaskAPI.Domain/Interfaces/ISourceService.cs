@@ -12,6 +12,9 @@ namespace TaskAPI.Domain.Interfaces
         Task<SourceUpdatesDto> Acknowledge(int projectId);
         Task<SourceFileDto> GetFile(int projectId, string path);
         Task<SourceArchiveDto> Download(int projectId);
+        Task<TaskCommitListDto> GetTaskCommits(int taskId);
+        Task<SourceStatsDto> GetStats(int projectId, int days);
+        Task<bool> MapAuthor(SourceAuthorMapDto dto);
     }
 
     // GitHub'dan son durumu çeker. HTTP isteği dışında (arka plan, webhook) da çalışır.
@@ -21,6 +24,7 @@ namespace TaskAPI.Domain.Interfaces
         Task<bool> Sync(int projectId, bool throwOnError = false, CancellationToken cancellationToken = default);
         Task<bool> VerifyWebhook(int projectId, string signature, byte[] body);
         Task<bool> IsTrackedBranch(int projectId, string gitRef);
+        System.Threading.Tasks.Task RecordPush(int projectId, GitHubPushInfo push);
     }
 
     // Webhook'tan gelen projeyi sıraya koyar; arka plan servisi sırayla senkronize eder.

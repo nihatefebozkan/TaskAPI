@@ -1,4 +1,4 @@
-import type { SourceConnectInput, SourceFile, SourceStatus, SourceUpdates } from '../types/source'
+import type { SourceConnectInput, SourceFile, SourceStats, SourceStatus, SourceUpdates, TaskCommitList } from '../types/source'
 import { authenticatedRequest, getSession, refresh } from './auth'
 
 const apiBase = () => String(import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
@@ -33,6 +33,24 @@ export function acknowledgeSource(projectId: number): Promise<SourceUpdates> {
 
 export function getSourceFile(projectId: number, path: string, signal?: AbortSignal): Promise<SourceFile> {
   return authenticatedRequest<SourceFile>(`api/Source/File?projectId=${projectId}&path=${encodeURIComponent(path)}`, { signal })
+}
+
+/** Görev detayı → Commit'ler: mesajında görevin kodu (T-3) geçen commit'ler. */
+export function getTaskCommits(taskId: number, signal?: AbortSignal): Promise<TaskCommitList> {
+  return authenticatedRequest<TaskCommitList>(`api/Source/TaskCommits?taskId=${taskId}`, { signal })
+}
+
+/** days: 7, 30, 90 ya da 0 (tümü). */
+export function getSourceStats(projectId: number, days: number, signal?: AbortSignal): Promise<SourceStats> {
+  return authenticatedRequest<SourceStats>(`api/Source/Stats?projectId=${projectId}&days=${days}`, { signal })
+}
+
+/** Tanınmayan GitHub yazarını proje üyesine bağlar (userId null: bağı kaldırır). */
+export function mapSourceAuthor(projectId: number, authorKey: string, userId: number | null): Promise<boolean> {
+  return authenticatedRequest<boolean>('api/Source/MapAuthor', {
+    method: 'POST',
+    body: JSON.stringify({ projectId, authorKey, userId }),
+  })
 }
 
 /** GitHub'ın webhook'u göndereceği adres (API'nin dışarıdan görünen adresi). */

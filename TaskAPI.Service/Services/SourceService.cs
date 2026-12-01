@@ -22,6 +22,7 @@ namespace TaskAPI.Service.Services
         ISecretProtector secretProtector,
         IProjectRepository projectRepository,
         IUserRepository userRepository,
+        ITaskRepository taskRepository,
         INotificationService notificationService,
         IMemoryCache cache,
         ILogger<SourceService> logger,
@@ -207,7 +208,153 @@ namespace TaskAPI.Service.Services
                 }, logger, httpContextAccessor, nameof(Download));
         }
 
+        // Görev detayı → Commit'ler: mesajında bu görevin numarası (T-3) geçen commit'ler.
+        public async Task<TaskCommitListDto> GetTaskCommits(int taskId)
+        {
+            return await MethodExecutor.ExecuteAsync<TaskCommitListDto>(
+                async () =>
+                {
+                    var task = TaskAccessRules.RequireTask(await taskRepository.Get(taskId));
+                    var (project, _, _) = await GetVisibleProject(task.ProjectId);
+                    var connection = await sourceRepository.GetConnection(project.Id);
+                    if (connection is null)
+                        return new TaskCommitListDto { IsConnected = false };
+
+                    var commits = await sourceRepository.GetCommitsForTask(project.Id, task.Number);
+                    var links = await sourceRepository.GetAuthorLinks(project.Id);
+                    var logins = await userRepository.GetGitHubLogins();
+                    var repositoryUrl = SourceRules.RepositoryUrl(connection);
+
+                    var userIds = commits
+                        .Select(commit => ResolveAuthor(commit, links, logins))
+                        .OfType<int>()
+                        .Distinct()
+                        .ToList();
+                    var usernames = await userRepository.GetUsernames(userIds);
+
+                    return new TaskCommitListDto
+                    {
+                        IsConnected = true,
+                        Items = commits.Select(commit =>
+                        {
+                            var dto = new TaskCommitDto();
+                            Fill(dto, commit, repositoryUrl);
+                            var userId = ResolveAuthor(commit, links, logins);
+                            dto.Username = userId is int id ? usernames.GetValueOrDefault(id) : null;
+                            return dto;
+                        }).ToList(),
+                    };
+
+                }, logger, httpContextAccessor, nameof(GetTaskCommits));
+        }
+
+        // Üyeler ekranı → Kod katkıları. days: 7, 30, 90 ya da 0 (tümü).
+        public async Task<SourceStatsDto> GetStats(int projectId, int days)
+        {
+            return await MethodExecutor.ExecuteAsync<SourceStatsDto>(
+                async () =>
+                {
+                    var (project, userId, canManage) = await GetVisibleProject(projectId);
+                    var connection = await sourceRepository.GetConnection(project.Id);
+                    if (connection is null)
+                        return new SourceStatsDto { IsConnected = false, CanManage = canManage };
+
+                    var period = days is 7 or 30 or 90 ? days : 0;
+                    var memberIds = (await projectRepository.GetMembers(project.Id)).Select(member => member.UserId).ToHashSet();
+                    memberIds.Add(project.ManagerId);
+
+                    var commits = await sourceRepository.GetCommitsWithDetails(project.Id, SourceRules.MaxStatsCommits);
+                    var logins = await userRepository.GetGitHubLogins();
+                    var links = await sourceRepository.GetAuthorLinks(project.Id);
+                    var userIds = memberIds.Concat(links.Values).Concat(logins.Values).Distinct().ToList();
+                    var usernames = await userRepository.GetUsernames(userIds);
+
+                    var input = new SourceStatsInput
+                    {
+                        Commits = commits,
+                        Pushes = await sourceRepository.GetPushes(project.Id, SourceRules.MaxStatsPushes),
+                        AuthorLinks = links,
+                        GitHubLogins = logins,
+                        MemberIds = memberIds,
+                        Usernames = usernames,
+                        UserGitHubLogins = logins.GroupBy(pair => pair.Value).ToDictionary(group => group.Key, group => (string?)group.First().Key),
+                        CurrentUserId = userId,
+                        CanManage = canManage,
+                        Days = period,
+                        Now = DateTime.UtcNow,
+                        TimeZone = TimeZoneInfo.Local,
+                        RepositoryUrl = SourceRules.RepositoryUrl(connection),
+                    };
+
+                    var (stats, numbers) = SourceStatsBuilder.Build(input);
+
+                    // Son push'taki görevlerin adları (görev açıksa bağlantı verilir).
+                    var tasks = await taskRepository.GetByNumbers(project.Id, numbers);
+                    foreach (var reference in stats.Contributors.Where(item => item.Last is not null).SelectMany(item => item.Last!.Tasks))
+                    {
+                        if (tasks.TryGetValue(reference.Number, out var task))
+                        {
+                            reference.TaskId = task.Id;
+                            reference.Title = task.Title;
+                        }
+                    }
+
+                    if (canManage)
+                    {
+                        stats.Members = memberIds
+                            .Select(id => new SourceMemberOptionDto { UserId = id, Username = usernames.GetValueOrDefault(id) ?? "#" + id })
+                            .OrderBy(item => item.Username, StringComparer.CurrentCultureIgnoreCase)
+                            .ToList();
+                    }
+
+                    return stats;
+
+                }, logger, httpContextAccessor, nameof(GetStats));
+        }
+
+        // Tanınmayan yazarı proje üyesine bağlar (ya da bağı kaldırır); geçmiş commit'ler de o kişiye sayılır.
+        public async Task<bool> MapAuthor(SourceAuthorMapDto dto)
+        {
+            return await MethodExecutor.ExecuteAsync<bool>(
+                async () =>
+                {
+                    var (project, userId, canManage) = await GetVisibleProject(dto.ProjectId);
+                    ProjectAccessRules.EnsureCanManage(project, userId, canManage);
+                    SourceRules.RequireConnection(await sourceRepository.GetConnection(project.Id));
+                    var key = SourceRules.NormalizeAuthorKey(dto.AuthorKey);
+
+                    if (dto.UserId is int target && target != project.ManagerId && !await projectRepository.IsMember(project.Id, target))
+                        throw new TaskApiException(ErrorCodes.InvalidAuthor, "Authors can only be linked to project members.", 400);
+
+                    await sourceRepository.SaveAuthorLink(project.Id, key, dto.UserId);
+                    return true;
+
+                }, logger, httpContextAccessor, nameof(MapAuthor));
+        }
+
         // ---------------- yardımcılar ----------------
+
+        private static int? ResolveAuthor(SourceCommit commit, Dictionary<string, int> links, Dictionary<string, int> logins)
+        {
+            var key = SourceRules.AuthorKey(commit.AuthorLogin, commit.AuthorEmail, commit.AuthorName);
+            if (links.TryGetValue(key, out var linked))
+                return linked;
+
+            return commit.AuthorLogin is not null && logins.TryGetValue(commit.AuthorLogin.ToLowerInvariant(), out var userId) ? userId : null;
+        }
+
+        private static void Fill(SourceCommitDto dto, SourceCommit commit, string repositoryUrl)
+        {
+            dto.Sha = commit.Sha;
+            dto.Message = SourceRules.Title(commit.Message);
+            dto.AuthorName = commit.AuthorName;
+            dto.AuthorLogin = commit.AuthorLogin;
+            dto.CommittedAt = commit.CommittedAt;
+            dto.Additions = commit.Additions;
+            dto.Deletions = commit.Deletions;
+            dto.ChangedFiles = commit.ChangedFiles;
+            dto.Url = $"{repositoryUrl}/commit/{commit.Sha}";
+        }
 
         private async Task<SourceStatusDto> BuildStatus(int projectId, int userId, bool canManage)
         {

@@ -11,7 +11,7 @@ import { ApiError } from '../../utils/api'
 import { dayEndToApi, dayStartToApi, formatDay, parseDate, parseDay, toLocalDay } from '../../utils/date'
 import { getErrorKey, isForbidden } from '../../utils/errors'
 import { createProject, getProject, updateProject } from '../../utils/projects'
-import { getTasks } from '../../utils/tasks'
+import { getTasks, taskCode } from '../../utils/tasks'
 import { DateField, Dialog, FormRow, NoticeStack } from '../../components'
 import './styles/index.css'
 
@@ -141,7 +141,7 @@ export default function ProjectEditor({ projectId, embedded = false, onSaved, on
                 <ul className="projects__exceeding-list">
                   {exceedingTasks.map(task => (
                     <li key={task.id}>
-                      #{task.id} {task.title} — {formatDay(task.dueDate, language)}
+                      {taskCode(task.number)} {task.title} — {formatDay(task.dueDate, language)}
                     </li>
                   ))}
                 </ul>

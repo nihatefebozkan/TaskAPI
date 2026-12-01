@@ -107,6 +107,21 @@ namespace TaskAPI.Service.Services
             }
         }
 
+        public async System.Threading.Tasks.Task RecordPush(int projectId, GitHubPushInfo push)
+        {
+            await sourceRepository.AddPush(new SourcePush
+            {
+                ProjectId = projectId,
+                PusherLogin = push.PusherLogin is null ? null : SourceRules.Clip(push.PusherLogin, 100),
+                PusherName = SourceRules.Clip(push.PusherName, 100),
+                PusherEmail = push.PusherEmail is null ? null : SourceRules.Clip(push.PusherEmail, 200),
+                PushedAt = DateTime.UtcNow,
+                HeadSha = SourceRules.Clip(push.HeadSha, 40),
+                Commits = push.Shas.Where(sha => sha.Length == 40).Distinct().Take(500)
+                    .Select(sha => new SourcePushCommit { Sha = sha }).ToList(),
+            });
+        }
+
         public async Task<bool> IsTrackedBranch(int projectId, string gitRef)
         {
             var connection = await sourceRepository.GetConnection(projectId);
@@ -178,6 +193,11 @@ namespace TaskAPI.Service.Services
             Additions = info.Additions,
             Deletions = info.Deletions,
             ChangedFiles = info.Files.Count,
+            IsMerge = info.ParentCount > 1,
+            RefsParsed = true,
+            TaskRefs = TaskRules.FindTaskNumbers(info.Message)
+                .Select(number => new SourceCommitTask { ProjectId = projectId, TaskNumber = number })
+                .ToList(),
             Files = info.Files.Select(file => new SourceCommitFile
             {
                 Path = SourceRules.Clip(file.Path, 500),

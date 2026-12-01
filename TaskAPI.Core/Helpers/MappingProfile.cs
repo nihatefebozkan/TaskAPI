@@ -54,6 +54,9 @@ namespace TaskAPI.Core.Helpers
                     option => option.NullSubstitute(string.Empty))
                 .ForMember(task => task.Id,
                     option => option.Ignore())
+                // Numara sunucuda verilir, istemciden gelen değer yok sayılır.
+                .ForMember(task => task.Number,
+                    option => option.Ignore())
                 .ForMember(task => task.CreatedAt,
                     option => option.Ignore())
                 .ForMember(task => task.State,

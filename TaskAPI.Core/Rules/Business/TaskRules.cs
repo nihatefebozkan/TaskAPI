@@ -8,6 +8,30 @@ namespace TaskAPI.Core.Rules.Business
 {
     public static class TaskRules
     {
+        public const string NumberPrefix = "T-";
+        private static readonly System.Text.RegularExpressions.Regex SearchNumber =
+            new(@"^(?:[Tt]-?|#)?(\d{1,7})$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        // Commit mesajındaki görev numaraları: "T-3", "t-12". Önünde harf/rakam olan (ör. "AT-3", "UTF-8") sayılmaz.
+        private static readonly System.Text.RegularExpressions.Regex MessageNumber =
+            new(@"(?<![A-Za-z0-9_])[Tt]-(\d{1,7})(?![0-9])", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+        // Aramada "T-3", "t3", "#3" ya da "3" yazılırsa görev numarası olarak da aranır.
+        public static int? ParseTaskNumber(string? text)
+        {
+            var match = SearchNumber.Match(text?.Trim() ?? string.Empty);
+            return match.Success && int.TryParse(match.Groups[1].Value, out var number) && number > 0 ? number : null;
+        }
+
+        public static List<int> FindTaskNumbers(string? message)
+        {
+            return MessageNumber.Matches(message ?? string.Empty)
+                .Select(match => int.TryParse(match.Groups[1].Value, out var number) ? number : 0)
+                .Where(number => number > 0)
+                .Distinct()
+                .Take(20)
+                .ToList();
+        }
+
         public static void EnsureTitle(string? title)
         {
             if (string.IsNullOrWhiteSpace(title))

@@ -4,13 +4,14 @@ import {
   CalendarOutlined, DeleteOutlined, DownOutlined, EditOutlined, EllipsisOutlined,
   LinkOutlined, RightOutlined, UserOutlined,
 } from '@ant-design/icons'
-import { App, Button, Dropdown, Popconfirm, Select, Tag, Tooltip } from 'antd'
+import { App, Button, Dropdown, Popconfirm, Select, Tag, Tooltip, Typography } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { TaskStates } from '../../types/task'
 import type { TaskItem, TaskState } from '../../types/task'
 import type { ProjectColumn } from '../../types/project'
 import type { ProjectLabel } from '../../types/comment'
 import { formatDay, parseDate } from '../../utils/date'
+import { taskCode } from '../../utils/tasks'
 import { taskPriorityKeys, taskPriorityTagColors, taskStateKeys } from '../../common/task-labels'
 import UserAvatar from '../user-avatar/user-avatar'
 import './styles/index.css'
@@ -123,6 +124,13 @@ export default function TaskDetail({
     <div className="task-detail">
       {/* Sol sütun: içerik */}
       <div className="task-detail__main">
+        {/* Görev kodu: commit mesajına yazılınca commit bu göreve bağlanır. */}
+        <Typography.Text
+          className="task-detail__code"
+          copyable={{ text: taskCode(task.number), tooltips: [t('taskUi.copyCode'), t('taskUi.codeCopied')] }}
+        >
+          {taskCode(task.number)}
+        </Typography.Text>
         <h2 className="task-detail__title">{task.title || t('taskUi.details')}</h2>
 
         <section className="task-detail__section">

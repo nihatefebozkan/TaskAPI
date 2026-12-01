@@ -16,6 +16,15 @@ namespace TaskAPI.Domain.Interfaces
         // Kullanıcının aldığı commit'ten sonra gelenler (aldığı commit bilinmiyorsa en yeniler).
         Task<(List<SourceCommit> Items, int Total)> GetCommitsAfter(int projectId, string? sha, int max);
 
+        // İstatistik ve görev bağı için: en yeni commit'ler (dosyaları ve görev numaralarıyla).
+        Task<List<SourceCommit>> GetCommitsWithDetails(int projectId, int max);
+        Task<List<SourceCommit>> GetCommitsForTask(int projectId, int taskNumber);
+        Task<List<SourcePush>> GetPushes(int projectId, int max);
+        System.Threading.Tasks.Task AddPush(SourcePush push);
+
+        Task<Dictionary<string, int>> GetAuthorLinks(int projectId);
+        System.Threading.Tasks.Task SaveAuthorLink(int projectId, string authorKey, int? userId);
+
         Task<SourceSync?> GetSync(int projectId, int userId);
         System.Threading.Tasks.Task SaveSync(SourceSync sync);
     }

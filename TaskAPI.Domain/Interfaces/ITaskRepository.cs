@@ -16,5 +16,7 @@ namespace TaskAPI.Domain.Interfaces
         Task<bool> Release(int taskId, int assigneeId, int userId, DateTime now, int columnId, Domain.Enums.TaskState state);
         Task<(List<Domain.Entities.Task> Tasks, int TotalCount)> GetAllForAdmin(AdminTaskFilterDto filter, int viewerId);
         Task<List<Domain.Entities.Project>> GetProjects(IReadOnlyCollection<int> projectIds);
+        // Projede verilen numaralı görevler (silinmemiş): numara → (Id, başlık).
+        Task<Dictionary<int, (int Id, string Title)>> GetByNumbers(int projectId, IReadOnlyCollection<int> numbers);
     }
 }

@@ -190,6 +190,35 @@ namespace TaskAPI.DataAccess.Repositories
             return affectedRows == 1;
         }
 
+        public async Task<bool> SetGitHubLogin(int userId, string? login)
+        {
+            var affectedRows = await context.Users
+                .Where(user => user.Id == userId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(user => user.GitHubLogin, login));
+
+            return affectedRows == 1;
+        }
+
+        // GitHub kullanıcı adları büyük-küçük harf duyarsızdır.
+        public async Task<bool> IsGitHubLoginTaken(string login, int exceptUserId)
+        {
+            var lowered = login.ToLower();
+            return await context.Users.AnyAsync(user => user.Id != exceptUserId && user.GitHubLogin != null && user.GitHubLogin.ToLower() == lowered);
+        }
+
+        public async Task<Dictionary<string, int>> GetGitHubLogins()
+        {
+            var pairs = await context.Users
+                .AsNoTracking()
+                .Where(user => user.GitHubLogin != null)
+                .Select(user => new { user.Id, user.GitHubLogin })
+                .ToListAsync();
+
+            return pairs
+                .GroupBy(pair => pair.GitHubLogin!.ToLowerInvariant())
+                .ToDictionary(group => group.Key, group => group.First().Id);
+        }
+
         public async Task<bool> SetTheme(int userId, string theme)
         {
             var affectedRows = await context.Users

@@ -14,6 +14,7 @@ import Page from '../../components/page/page'
 import Panel from '../../components/panel/panel'
 import PasswordRules from '../../components/password-rules/password-rules'
 import UserAvatar from '../../components/user-avatar/user-avatar'
+import GitHubLogin from './github-login'
 import { meetsPasswordRules } from '../../utils/password'
 import './styles/index.css'
 
@@ -195,6 +196,7 @@ export default function Profile() {
           </div>
         )}
 
+        {profile && <GitHubLogin key={profile.id} profile={profile} onSaved={setProfile} />}
       </Panel>
 
       <Panel title={t('changePassword')}>

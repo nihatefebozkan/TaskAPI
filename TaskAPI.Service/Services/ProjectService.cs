@@ -173,6 +173,7 @@ namespace TaskAPI.Service.Services
                     SummaryTaskDto ToItem(Domain.Entities.Task task) => new()
                     {
                         Id = task.Id,
+                        Number = task.Number,
                         Title = task.Title,
                         State = task.State,
                         ColumnName = task.ColumnId.HasValue ? columnNames.GetValueOrDefault(task.ColumnId.Value, string.Empty) : string.Empty,

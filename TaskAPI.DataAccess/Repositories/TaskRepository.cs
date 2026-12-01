@@ -17,6 +17,11 @@ namespace TaskAPI.DataAccess.Repositories
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
+            // Numara projenin sayacından tek bir atomik güncellemeyle alınır; aynı anda açılan iki görev aynı numarayı alamaz.
+            task.Number = (await _context.Database
+                .SqlQuery<int>($"UPDATE [Projects] SET [NextTaskNumber] = [NextTaskNumber] + 1 OUTPUT deleted.[NextTaskNumber] AS [Value] WHERE [Id] = {task.ProjectId}")
+                .ToListAsync()).Single();
+
             _context.Tasks.Add(task);
             await _context.SaveChangesAsync();
 
@@ -25,6 +30,21 @@ namespace TaskAPI.DataAccess.Repositories
 
             await transaction.CommitAsync();
             return task;
+        }
+
+        public async Task<Dictionary<int, (int Id, string Title)>> GetByNumbers(int projectId, IReadOnlyCollection<int> numbers)
+        {
+            if (numbers.Count == 0)
+                return [];
+
+            var list = numbers.Distinct().ToList();
+            var tasks = await _context.Tasks
+                .AsNoTracking()
+                .Where(task => task.ProjectId == projectId && list.Contains(task.Number))
+                .Select(task => new { task.Id, task.Number, task.Title })
+                .ToListAsync();
+
+            return tasks.ToDictionary(task => task.Number, task => (task.Id, task.Title));
         }
 
         public async Task<Domain.Entities.Task> Update(Domain.Entities.Task task, IReadOnlyCollection<int>? candidateIds)
@@ -171,7 +191,10 @@ namespace TaskAPI.DataAccess.Repositories
             if (!string.IsNullOrWhiteSpace(filter.Search))
             {
                 var search = filter.Search.Trim();
-                query = query.Where(task => task.Title.Contains(search));
+                var number = TaskAPI.Core.Rules.Business.TaskRules.ParseTaskNumber(search);
+                query = number.HasValue
+                    ? query.Where(task => task.Number == number.Value || task.Title.Contains(search))
+                    : query.Where(task => task.Title.Contains(search));
             }
 
             if (filter.DueDateFrom.HasValue)

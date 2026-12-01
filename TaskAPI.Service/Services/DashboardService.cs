@@ -44,6 +44,7 @@ namespace TaskAPI.Service.Services
                     DashboardTaskDto ToDto(Domain.Entities.Task task) => new()
                     {
                         Id = task.Id,
+                        Number = task.Number,
                         Title = task.Title,
                         ProjectId = task.ProjectId,
                         ProjectName = projectNames.GetValueOrDefault(task.ProjectId, string.Empty),

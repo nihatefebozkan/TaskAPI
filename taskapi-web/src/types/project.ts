@@ -67,6 +67,7 @@ export type ProjectColumn = {
 
 export type SummaryTask = {
   id: number;
+  number: number;
   title: string;
   state: import('./task').TaskState;
   columnName: string;

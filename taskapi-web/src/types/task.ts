@@ -17,6 +17,8 @@ export type TaskPriority = typeof TaskPriorities[keyof typeof TaskPriorities];
 export type TaskItem = {
     columnId: number | null;
     id: number;
+    /** Projeye özel numara; ekranda ve commit mesajlarında T-3 olarak yazılır. */
+    number: number;
     title: string | null;
     description: string | null;
     createdAt: string;

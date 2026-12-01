@@ -94,10 +94,38 @@ namespace TaskAPI.Service.Services
                         Id = user.Id,
                         Username = user.Username,
                         Culture = user.Culture,
-                        Theme = user.Theme
+                        Theme = user.Theme,
+                        GitHubLogin = user.GitHubLogin,
                     };
 
                 }, logger, httpContextAccessor, nameof(GetProfile));
+        }
+
+        // Commit'ler bu kullanıcı adıyla kişiye bağlanır; geçmiş commit'ler de hemen bu kişiye sayılır.
+        public async Task<ProfileResponseDto> ChangeGitHubLogin(string? login)
+        {
+            return await MethodExecutor.ExecuteAsync<ProfileResponseDto>(
+                async () =>
+                {
+                    var userId = UserAccessRules.GetPreparedUserId(httpContextAccessor.HttpContext);
+                    var user = UserAccessRules.RequireExistingUser(await userRepository.GetById(userId));
+                    var normalized = AccountRules.NormalizeGitHubLogin(login);
+
+                    if (normalized is not null)
+                        AccountRules.EnsureGitHubLoginFree(await userRepository.IsGitHubLoginTaken(normalized, userId));
+
+                    await userRepository.SetGitHubLogin(userId, normalized);
+
+                    return new ProfileResponseDto
+                    {
+                        Id = user.Id,
+                        Username = user.Username,
+                        Culture = user.Culture,
+                        Theme = user.Theme,
+                        GitHubLogin = normalized,
+                    };
+
+                }, logger, httpContextAccessor, nameof(ChangeGitHubLogin));
         }
         public async Task<bool> Register(LoginRequestDto loginRequestDto)
         {

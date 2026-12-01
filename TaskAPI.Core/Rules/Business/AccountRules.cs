@@ -21,6 +21,35 @@ namespace TaskAPI.Core.Rules.Business
             return normalized;
         }
 
+        // GitHub kullanıcı adı: harf, rakam ve tek tire; en fazla 39 karakter. Başta "@" ya da profil adresi yazılırsa ayıklanır.
+        private static readonly System.Text.RegularExpressions.Regex GitHubLogin =
+            new("^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+        public static string? NormalizeGitHubLogin(string? login)
+        {
+            var value = login?.Trim() ?? string.Empty;
+            foreach (var prefix in new[] { "https://github.com/", "http://github.com/", "github.com/", "@" })
+            {
+                if (value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                    value = value[prefix.Length..];
+            }
+
+            value = value.Trim('/');
+            if (value.Length == 0)
+                return null;
+
+            if (!GitHubLogin.IsMatch(value))
+                throw new TaskApiException(ErrorCodes.InvalidGitHubLogin, "Enter a valid GitHub username.", 400);
+
+            return value;
+        }
+
+        public static void EnsureGitHubLoginFree(bool taken)
+        {
+            if (taken)
+                throw new TaskApiException(ErrorCodes.GitHubLoginInUse, "This GitHub username belongs to another user.", 409);
+        }
+
         public const string DefaultTheme = "system";
         private static readonly string[] SupportedThemes = ["system", "light", "dark"];
 

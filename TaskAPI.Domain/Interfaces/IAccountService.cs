@@ -12,5 +12,6 @@ namespace TaskAPI.Domain.Interfaces
         Task<bool> Logout(string refreshToken);
         Task<bool> ChangeCulture(string culture);
         Task<bool> ChangeTheme(string theme);
+        Task<ProfileResponseDto> ChangeGitHubLogin(string? login);
     }
 }

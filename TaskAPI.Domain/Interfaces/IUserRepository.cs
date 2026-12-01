@@ -21,6 +21,10 @@ namespace TaskAPI.Domain.Interfaces
         System.Threading.Tasks.Task DeleteOtherSessions(int userId, string? keepTokenHash);
         Task<bool> SetCulture(int userId, string culture);
         Task<bool> SetTheme(int userId, string theme);
+        Task<bool> SetGitHubLogin(int userId, string? login);
+        Task<bool> IsGitHubLoginTaken(string login, int exceptUserId);
+        // GitHub kullanıcı adı (küçük harf) → kullanıcı Id.
+        Task<Dictionary<string, int>> GetGitHubLogins();
         Task<bool> SetAvatar(int userId, string? avatarFile);
         Task<List<User>> SearchForProject(int projectId, int managerId, string search, int take);
     }

@@ -39,6 +39,7 @@ namespace TaskAPI.Domain.Dtos
     public class SummaryTaskDto
     {
         public int Id { get; set; }
+        public int Number { get; set; }
         public string Title { get; set; } = string.Empty;
         public TaskState State { get; set; }
         public string ColumnName { get; set; } = string.Empty;

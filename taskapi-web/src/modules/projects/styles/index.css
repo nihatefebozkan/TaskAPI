@@ -410,3 +410,325 @@
 .projects__row-period {
     white-space: nowrap;
 }
+
+/* Üyeler → Kod katkıları. */
+.project-contributions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-4);
+  margin-top: var(--app-space-4);
+}
+
+.project-contributions__alert {
+  margin-bottom: var(--app-space-3);
+}
+
+.project-contributions__muted {
+  color: var(--app-muted);
+  font-size: 12px;
+}
+
+.project-contributions__add {
+  color: var(--app-success);
+}
+
+.project-contributions__del {
+  color: var(--app-danger);
+}
+
+.project-contributions__nowrap {
+  white-space: nowrap;
+}
+
+.project-contributions__person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.project-contributions__person .ant-tag {
+  margin: 0;
+}
+
+.project-contributions__row--me > td {
+  background: var(--app-primary-soft) !important;
+}
+
+.project-contributions__rank {
+  display: inline-grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--app-surface-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.project-contributions__rank--1 {
+  background: #FDE68A;
+  color: #78350F;
+}
+
+.project-contributions__rank--2 {
+  background: #E5E7EB;
+  color: #374151;
+}
+
+.project-contributions__rank--3 {
+  background: #FED7AA;
+  color: #7C2D12;
+}
+
+.project-contributions__last {
+  display: flex;
+  min-width: 0;
+  max-width: 320px;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.project-contributions__when {
+  font-weight: 600;
+}
+
+.project-contributions__message {
+  overflow: hidden;
+  color: var(--app-text);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-contributions__tasks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.project-contributions__tasks .ant-tag {
+  margin: 0;
+}
+
+.project-contributions__task {
+  cursor: pointer;
+}
+
+.project-contributions__unlinked {
+  margin-left: 6px;
+}
+
+.project-contributions__folders {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-contributions__folders li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 60px 36px;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.project-contributions__folder-path {
+  overflow: hidden;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-contributions__folder-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--app-surface-muted);
+}
+
+.project-contributions__folder-bar i {
+  display: block;
+  height: 100%;
+  background: var(--app-primary);
+}
+
+.project-contributions__card {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 10px var(--app-space-4);
+  margin: 0;
+}
+
+.project-contributions__card dt {
+  color: var(--app-muted);
+}
+
+.project-contributions__card dd {
+  min-width: 0;
+  margin: 0;
+}
+
+.project-contributions__authors {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-contributions__author {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-3);
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.project-contributions__author:last-child {
+  border-bottom: 0;
+}
+
+.project-contributions__author-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.project-contributions__author-select {
+  width: 220px;
+}
+
+/* Commit grafiği: çubuklar CSS ile çizilir. */
+.contribution-chart {
+  margin: var(--app-space-4) 0 0;
+}
+
+.contribution-chart__bars {
+  display: flex;
+  height: 160px;
+  align-items: stretch;
+  gap: 3px;
+}
+
+.contribution-chart__column {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.contribution-chart__stack {
+  display: flex;
+  min-height: 2px;
+  flex-direction: column-reverse;
+  overflow: hidden;
+  border-radius: 3px 3px 0 0;
+  background: var(--app-surface-muted);
+}
+
+.contribution-chart__segment {
+  display: block;
+  min-height: 2px;
+}
+
+.contribution-chart__label {
+  height: 14px;
+  overflow: visible;
+  color: var(--app-muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.contribution-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: var(--app-space-3);
+  font-size: 12px;
+}
+
+.contribution-chart__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.contribution-chart__legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+/* Klasör × kişi haritası. */
+.folder-heatmap {
+  overflow-x: auto;
+}
+
+.folder-heatmap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.folder-heatmap th,
+.folder-heatmap td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--app-border);
+  text-align: center;
+}
+
+.folder-heatmap thead th {
+  max-width: 120px;
+  overflow: hidden;
+  background: var(--app-surface-muted);
+  color: var(--app-muted);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-heatmap tbody th {
+  max-width: 260px;
+  overflow: hidden;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 500;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-heatmap td {
+  position: relative;
+  min-width: 64px;
+}
+
+.folder-heatmap__cell {
+  position: absolute;
+  inset: 4px;
+  border-radius: 4px;
+  background: var(--app-primary);
+}
+
+.folder-heatmap__value {
+  position: relative;
+  color: var(--app-text);
+  font-weight: 600;
+}
+
+@media (max-width: 575px) {
+  .project-contributions__author-select {
+    width: 100%;
+  }
+
+  .contribution-chart__bars {
+    height: 120px;
+    gap: 2px;
+  }
+}

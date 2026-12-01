@@ -37,6 +37,8 @@ namespace TaskAPI.DataAccess.Repositories
         public async System.Threading.Tasks.Task DeleteConnection(int projectId)
         {
             await context.SourceCommits.Where(item => item.ProjectId == projectId).ExecuteDeleteAsync();
+            await context.SourcePushes.Where(item => item.ProjectId == projectId).ExecuteDeleteAsync();
+            await context.SourceAuthorLinks.Where(item => item.ProjectId == projectId).ExecuteDeleteAsync();
             await context.SourceSyncs.Where(item => item.ProjectId == projectId).ExecuteDeleteAsync();
             await context.SourceConnections.Where(item => item.ProjectId == projectId).ExecuteDeleteAsync();
         }
@@ -89,6 +91,77 @@ namespace TaskAPI.DataAccess.Repositories
                 .ToListAsync();
 
             return (items, total);
+        }
+
+        public async Task<List<SourceCommit>> GetCommitsWithDetails(int projectId, int max)
+        {
+            return await context.SourceCommits
+                .AsNoTracking()
+                .AsSplitQuery()
+                .Include(item => item.Files)
+                .Include(item => item.TaskRefs)
+                .Where(item => item.ProjectId == projectId)
+                .OrderByDescending(item => item.CommittedAt)
+                .ThenByDescending(item => item.Id)
+                .Take(max)
+                .ToListAsync();
+        }
+
+        public async Task<List<SourceCommit>> GetCommitsForTask(int projectId, int taskNumber)
+        {
+            return await context.SourceCommits
+                .AsNoTracking()
+                .Where(item => item.ProjectId == projectId && item.TaskRefs.Any(reference => reference.TaskNumber == taskNumber))
+                .OrderByDescending(item => item.CommittedAt)
+                .ThenByDescending(item => item.Id)
+                .Take(100)
+                .ToListAsync();
+        }
+
+        public async Task<List<SourcePush>> GetPushes(int projectId, int max)
+        {
+            return await context.SourcePushes
+                .AsNoTracking()
+                .Include(item => item.Commits)
+                .Where(item => item.ProjectId == projectId)
+                .OrderByDescending(item => item.PushedAt)
+                .Take(max)
+                .ToListAsync();
+        }
+
+        public async System.Threading.Tasks.Task AddPush(SourcePush push)
+        {
+            context.SourcePushes.Add(push);
+            await context.SaveChangesAsync();
+        }
+
+        public async Task<Dictionary<string, int>> GetAuthorLinks(int projectId)
+        {
+            return await context.SourceAuthorLinks
+                .AsNoTracking()
+                .Where(item => item.ProjectId == projectId)
+                .ToDictionaryAsync(item => item.AuthorKey, item => item.UserId);
+        }
+
+        public async System.Threading.Tasks.Task SaveAuthorLink(int projectId, string authorKey, int? userId)
+        {
+            var existing = await context.SourceAuthorLinks.FirstOrDefaultAsync(item => item.ProjectId == projectId && item.AuthorKey == authorKey);
+
+            if (userId is null)
+            {
+                if (existing is not null)
+                    context.SourceAuthorLinks.Remove(existing);
+            }
+            else if (existing is null)
+            {
+                context.SourceAuthorLinks.Add(new SourceAuthorLink { ProjectId = projectId, AuthorKey = authorKey, UserId = userId.Value });
+            }
+            else
+            {
+                existing.UserId = userId.Value;
+            }
+
+            await context.SaveChangesAsync();
         }
 
         public async Task<SourceSync?> GetSync(int projectId, int userId)

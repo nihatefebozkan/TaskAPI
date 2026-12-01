@@ -26,6 +26,9 @@ namespace TaskAPI.DataAccess.Context
         public DbSet<TaskAPI.Domain.Entities.SourceCommit> SourceCommits { get; set; }
         public DbSet<TaskAPI.Domain.Entities.SourceCommitFile> SourceCommitFiles { get; set; }
         public DbSet<TaskAPI.Domain.Entities.SourceSync> SourceSyncs { get; set; }
+        public DbSet<TaskAPI.Domain.Entities.SourceCommitTask> SourceCommitTasks { get; set; }
+        public DbSet<TaskAPI.Domain.Entities.SourceAuthorLink> SourceAuthorLinks { get; set; }
+        public DbSet<TaskAPI.Domain.Entities.SourcePush> SourcePushes { get; set; }
         public DbSet<TaskAPI.Domain.Entities.TaskComment> TaskComments { get; set; }
         public DbSet<TaskAPI.Domain.Entities.ProjectLabel> ProjectLabels { get; set; }
         public DbSet<TaskAPI.Domain.Entities.TaskLabel> TaskLabels { get; set; }
@@ -89,6 +92,50 @@ namespace TaskAPI.DataAccess.Context
                 file.Property(item => item.Status).HasMaxLength(20).IsRequired();
             });
 
+            modelBuilder.Entity<TaskAPI.Domain.Entities.SourceCommitTask>(reference =>
+            {
+                reference.HasIndex(item => new { item.ProjectId, item.TaskNumber });
+                reference.HasIndex(item => new { item.CommitId, item.TaskNumber }).IsUnique();
+                reference.HasOne<TaskAPI.Domain.Entities.SourceCommit>()
+                    .WithMany(commit => commit.TaskRefs)
+                    .HasForeignKey(item => item.CommitId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // Kullanıcıya yabancı anahtar konmaz: kullanıcı silinirse eşleşme yok sayılır.
+            modelBuilder.Entity<TaskAPI.Domain.Entities.SourceAuthorLink>(link =>
+            {
+                link.HasKey(item => new { item.ProjectId, item.AuthorKey });
+                link.Property(item => item.AuthorKey).HasMaxLength(220);
+                link.HasOne<TaskAPI.Domain.Entities.Project>()
+                    .WithMany()
+                    .HasForeignKey(item => item.ProjectId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<TaskAPI.Domain.Entities.SourcePush>(push =>
+            {
+                push.Property(item => item.PusherLogin).HasMaxLength(100);
+                push.Property(item => item.PusherName).HasMaxLength(100).IsRequired();
+                push.Property(item => item.PusherEmail).HasMaxLength(200);
+                push.Property(item => item.HeadSha).HasMaxLength(40).IsRequired();
+                push.HasIndex(item => new { item.ProjectId, item.PushedAt });
+                push.HasOne<TaskAPI.Domain.Entities.Project>()
+                    .WithMany()
+                    .HasForeignKey(item => item.ProjectId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                push.HasMany(item => item.Commits)
+                    .WithOne()
+                    .HasForeignKey(item => item.PushId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<TaskAPI.Domain.Entities.SourcePushCommit>(commit =>
+            {
+                commit.HasKey(item => new { item.PushId, item.Sha });
+                commit.Property(item => item.Sha).HasMaxLength(40);
+            });
+
             modelBuilder.Entity<TaskAPI.Domain.Entities.SourceSync>(sync =>
             {
                 sync.HasKey(item => new { item.ProjectId, item.UserId });
@@ -145,6 +192,26 @@ namespace TaskAPI.DataAccess.Context
                 .Property(user => user.Theme)
                 .HasMaxLength(10)
                 .HasDefaultValue(AccountRules.DefaultTheme);
+
+            modelBuilder.Entity<TaskAPI.Domain.Entities.User>()
+                .Property(user => user.GitHubLogin)
+                .HasMaxLength(39);
+
+            // Bir GitHub hesabı tek kullanıcıya ait olabilir.
+            modelBuilder.Entity<TaskAPI.Domain.Entities.User>()
+                .HasIndex(user => user.GitHubLogin)
+                .IsUnique()
+                .HasFilter("[GitHubLogin] IS NOT NULL");
+
+            // Görev numarası proje içinde benzersizdir. Numarası henüz verilmemiş (0) eski kayıtlar açılışta numaralanır.
+            modelBuilder.Entity<TaskAPI.Domain.Entities.Task>()
+                .HasIndex(task => new { task.ProjectId, task.Number })
+                .IsUnique()
+                .HasFilter("[Number] > 0");
+
+            modelBuilder.Entity<TaskAPI.Domain.Entities.Project>()
+                .Property(project => project.NextTaskNumber)
+                .HasDefaultValue(1);
 
             modelBuilder.Entity<TaskAPI.Domain.Entities.Task>()
                 .HasQueryFilter(task => task.DeletedAt == null);

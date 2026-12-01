@@ -10,6 +10,7 @@ import type { ProjectSummary, SummaryTask } from '../../types/project'
 import { getProjectSummary } from '../../utils/projects'
 import { formatDay, parseDate } from '../../utils/date'
 import { getErrorKey } from '../../utils/errors'
+import { taskCode } from '../../utils/tasks'
 
 type ProjectSummaryViewProps = {
   projectId: number
@@ -58,7 +59,7 @@ export default function ProjectSummaryView({ projectId, reloadKey, onOpenTask }:
           return (
             <li key={task.id}>
               <button type="button" className="project-summary__task" onClick={() => onOpenTask(task.id)}>
-                <span className="project-summary__task-title">{task.title || '#' + task.id}</span>
+                <span className="project-summary__task-title">{task.title || taskCode(task.number)}</span>
                 <span className="project-summary__task-meta">
                   <Tag>{task.columnName}</Tag>
                   <Tag color={taskPriorityTagColors[task.priority]}>{t(taskPriorityKeys[task.priority])}</Tag>
@@ -156,7 +157,7 @@ export default function ProjectSummaryView({ projectId, reloadKey, onOpenTask }:
                   {summary.recent.map(task => (
                     <li key={task.id}>
                       <button type="button" className="project-summary__task" onClick={() => onOpenTask(task.id)}>
-                        <span className="project-summary__task-title">{task.title || '#' + task.id}</span>
+                        <span className="project-summary__task-title">{task.title || taskCode(task.number)}</span>
                         <span className="project-summary__task-meta">
                           <Tag>{task.columnName}</Tag>
                           {task.updatedByUsername && <UserLabel name={task.updatedByUsername} />}

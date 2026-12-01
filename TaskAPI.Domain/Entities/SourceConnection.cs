@@ -41,7 +41,48 @@ namespace TaskAPI.Domain.Entities
         public int Additions { get; set; }
         public int Deletions { get; set; }
         public int ChangedFiles { get; set; }
+        // Birleştirme commit'i istatistiğe katılmaz (birleştireni şişirmesin).
+        public bool IsMerge { get; set; }
+        // Mesajdaki görev numaraları (T-3) okundu mu; eski kayıtlar açılışta bir kez okunur.
+        public bool RefsParsed { get; set; }
         public ICollection<SourceCommitFile> Files { get; set; } = new List<SourceCommitFile>();
+        public ICollection<SourceCommitTask> TaskRefs { get; set; } = new List<SourceCommitTask>();
+    }
+
+    // Commit ↔ görev bağı. Görev numarasıyla tutulur: görev sonradan açılsa da (önce commit, sonra görev) kendiliğinden bağlanır.
+    public class SourceCommitTask
+    {
+        public int Id { get; set; }
+        public int CommitId { get; set; }
+        public int ProjectId { get; set; }
+        public int TaskNumber { get; set; }
+    }
+
+    // Yöneticinin elle bağladığı yazar: GitHub kimliği (kullanıcı adı, yoksa e-posta ya da isim) → proje üyesi.
+    public class SourceAuthorLink
+    {
+        public int ProjectId { get; set; }
+        public string AuthorKey { get; set; } = string.Empty;
+        public int UserId { get; set; }
+    }
+
+    // Webhook'tan gelen push: gerçek push anı ve push eden kişi.
+    public class SourcePush
+    {
+        public int Id { get; set; }
+        public int ProjectId { get; set; }
+        public string? PusherLogin { get; set; }
+        public string PusherName { get; set; } = string.Empty;
+        public string? PusherEmail { get; set; }
+        public DateTime PushedAt { get; set; }
+        public string HeadSha { get; set; } = string.Empty;
+        public ICollection<SourcePushCommit> Commits { get; set; } = new List<SourcePushCommit>();
+    }
+
+    public class SourcePushCommit
+    {
+        public int PushId { get; set; }
+        public string Sha { get; set; } = string.Empty;
     }
 
     public class SourceCommitFile

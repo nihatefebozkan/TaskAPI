@@ -15,6 +15,8 @@ namespace TaskAPI.Domain.Entities
         public string Culture { get; set; } = "tr";
         public string Theme { get; set; } = "system";
         public string? AvatarFile { get; set; }
+        // Commit'leri kullanıcıyla eşleştirmek için GitHub kullanıcı adı.
+        public string? GitHubLogin { get; set; }
         public ICollection<Role> Roles { get; set; } = new List<Role>();
     }
 }

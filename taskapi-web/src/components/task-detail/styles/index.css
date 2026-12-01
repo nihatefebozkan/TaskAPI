@@ -347,3 +347,13 @@
     order: -1;
   }
 }
+
+/* Görev kodu (T-3): başlığın üstünde, kopyalanabilir. */
+.task-detail__code {
+  display: inline-block;
+  margin-bottom: 4px;
+  color: var(--app-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 600;
+}

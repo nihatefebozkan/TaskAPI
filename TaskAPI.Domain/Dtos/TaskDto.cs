@@ -5,6 +5,7 @@ namespace TaskAPI.Domain.Dtos
     public class TaskDto
     {
         public int Id { get; set; }
+        public int Number { get; set; }
         public string? Title { get; set; }
         public string? Description { get; set; }
         public DateTime CreatedAt { get; set; }

@@ -63,3 +63,25 @@
   color: var(--app-muted);
   font-size: 12px;
 }
+
+/* GitHub kullanıcı adı: commit'lerin kişiye bağlanması için. */
+.profile__github {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: var(--app-space-5);
+  padding-top: var(--app-space-4);
+  border-top: 1px solid var(--app-border);
+}
+
+.profile__github-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.profile__github-row {
+  display: flex;
+  gap: var(--app-space-2);
+}

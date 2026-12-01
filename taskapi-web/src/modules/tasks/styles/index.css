@@ -508,3 +508,52 @@ button.project-sources__entry:focus-visible {
     text-align: center;
   }
 }
+
+/* Görev detayı → Commit'ler. */
+.task-commits__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.task-commits__item {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-3);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.task-commits__item:last-child {
+  border-bottom: 0;
+}
+
+.task-commits__main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.task-commits__message {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-commits__meta {
+  color: var(--app-muted);
+  font-size: 12px;
+}
+
+.task-commits__add {
+  color: var(--app-success);
+}
+
+.task-commits__del {
+  color: var(--app-danger);
+}

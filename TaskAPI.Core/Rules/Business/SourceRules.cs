@@ -113,6 +113,61 @@ namespace TaskAPI.Core.Rules.Business
             return text.Length > max ? text[..max] : text;
         }
 
+        // İstatistikte bakılan en fazla commit (en yeniler).
+        public const int MaxStatsCommits = 5000;
+        public const int MaxStatsPushes = 2000;
+        public const int MaxAuthorKeyLength = 220;
+
+        // Commit yazarının kimliği: GitHub kullanıcı adı; hesap bağlı değilse e-posta, o da yoksa isim.
+        public static string AuthorKey(string? login, string? email, string? name)
+        {
+            if (!string.IsNullOrWhiteSpace(login))
+                return login.Trim().ToLowerInvariant();
+            if (!string.IsNullOrWhiteSpace(email))
+                return Clip("email:" + email.Trim().ToLowerInvariant(), MaxAuthorKeyLength);
+            return Clip("name:" + (name ?? string.Empty).Trim().ToLowerInvariant(), MaxAuthorKeyLength);
+        }
+
+        public static string NormalizeAuthorKey(string? key)
+        {
+            var trimmed = key?.Trim() ?? string.Empty;
+            if (trimmed.Length == 0 || trimmed.Length > MaxAuthorKeyLength)
+                throw new TaskApiException(ErrorCodes.InvalidAuthor, "Invalid author.", 400);
+            return trimmed;
+        }
+
+        private static readonly HashSet<string> GeneratedNames = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "composer.lock", "poetry.lock", "cargo.lock", "gemfile.lock", "packages.lock.json",
+        };
+
+        private static readonly HashSet<string> GeneratedFolders = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "node_modules", "dist", "build", "bin", "obj", "migrations", ".next", "coverage",
+        };
+
+        // Kilit dosyaları, derleme çıktıları ve migration'lar elle yazılmaz; satır ve klasör istatistiğine katılmaz.
+        public static bool IsGenerated(string path)
+        {
+            var parts = path.Split('/');
+            var name = parts[^1];
+
+            return GeneratedNames.Contains(name)
+                || name.EndsWith(".designer.cs", StringComparison.OrdinalIgnoreCase)
+                || name.EndsWith("ModelSnapshot.cs", StringComparison.OrdinalIgnoreCase)
+                || name.EndsWith(".min.js", StringComparison.OrdinalIgnoreCase)
+                || name.EndsWith(".min.css", StringComparison.OrdinalIgnoreCase)
+                || name.EndsWith(".map", StringComparison.OrdinalIgnoreCase)
+                || parts.Take(parts.Length - 1).Any(GeneratedFolders.Contains);
+        }
+
+        // Dosyanın "çalışma yeri": klasörünün ilk iki seviyesi (ör. src/modules); kökteki dosyalar "/".
+        public static string FolderOf(string path)
+        {
+            var parts = path.Split('/');
+            return parts.Length <= 1 ? "/" : string.Join('/', parts.Take(Math.Min(2, parts.Length - 1)));
+        }
+
         public static string RepositoryUrl(SourceConnection connection) => $"https://github.com/{connection.Owner}/{connection.Repository}";
     }
 }

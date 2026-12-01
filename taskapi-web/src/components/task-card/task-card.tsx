@@ -6,6 +6,7 @@ import { TaskStates } from '../../types/task'
 import type { TaskItem } from '../../types/task'
 import type { ProjectLabel } from '../../types/comment'
 import { parseDate } from '../../utils/date'
+import { taskCode } from '../../utils/tasks'
 import { taskPriorityKeys } from '../../common/task-labels'
 import UserAvatar from '../user-avatar/user-avatar'
 import './styles/index.css'
@@ -47,7 +48,7 @@ export default function TaskCard({
       }
     >
       <div className="task-card__top">
-        <span className="task-card__id">#{task.id}</span>
+        <span className="task-card__id">{taskCode(task.number)}</span>
         <span className={'task-card__priority task-card__priority--' + task.priority}>
           {t(taskPriorityKeys[task.priority] ?? 'errors.invalidResponse')}
         </span>

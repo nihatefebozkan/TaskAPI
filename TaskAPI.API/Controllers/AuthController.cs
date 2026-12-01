@@ -48,6 +48,15 @@ namespace TaskAPI.API.Controllers
                 }, logger, httpContextAccessor, nameof(ChangeCulture));
         }
 
+        // GitHub kullanıcı adı: commit'ler bu adla kişiye bağlanır. Boş gönderilirse kaldırılır.
+        [HttpPost("GitHub")]
+        public async Task<IActionResult> ChangeGitHubLogin(string? login)
+        {
+            return await MethodExecutor.ExecuteAsync<IActionResult>(
+                async () => Ok(await authService.ChangeGitHubLogin(login)),
+                logger, httpContextAccessor, nameof(ChangeGitHubLogin));
+        }
+
         // Tema tercihi (system / light / dark) hesapta saklanır; arayüz açılışta profilden okur.
         [HttpPost("Theme")]
         public async Task<IActionResult> ChangeTheme(string theme)

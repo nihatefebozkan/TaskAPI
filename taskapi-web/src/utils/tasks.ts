@@ -2,6 +2,11 @@ import { TaskStates } from '../types/task'
 import type { AdminTaskFilters, AdminTaskItem, PagedResult, TaskFilters, TaskInput, TaskItem } from '../types/task'
 import { authenticatedRequest } from './auth'
 
+/** Görevin projedeki numarası: T-3. Commit mesajına bu yazılınca commit göreve bağlanır. */
+export function taskCode(number: number) {
+  return `T-${number}`
+}
+
 export function getTasks(
   projectId: number,
   filters: TaskFilters = {},

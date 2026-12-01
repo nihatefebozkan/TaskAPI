@@ -55,6 +55,9 @@ namespace TaskAPI.Core.Exceptions
         public const string GitHubTokenRejected = "GITHUB_TOKEN_REJECTED";
         public const string GitHubRateLimited = "GITHUB_RATE_LIMITED";
         public const string GitHubUnavailable = "GITHUB_UNAVAILABLE";
+        public const string InvalidGitHubLogin = "INVALID_GITHUB_LOGIN";
+        public const string GitHubLoginInUse = "GITHUB_LOGIN_IN_USE";
+        public const string InvalidAuthor = "INVALID_AUTHOR";
         public const string ProjectNotClosed = "PROJECT_NOT_CLOSED";
         public const string CommentNotFound = "COMMENT_NOT_FOUND";
         public const string InvalidComment = "INVALID_COMMENT";
