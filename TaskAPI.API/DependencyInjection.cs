@@ -8,7 +8,8 @@ using TaskAPI.DataAccess.Configurations;
 using TaskAPI.DataAccess.Context;
 using TaskAPI.DataAccess.Initialization;
 using TaskAPI.DataAccess.Repositories;
-using TaskAPI.DataAccess.Storage;
+using TaskAPI.DataAccess.External;
+using TaskAPI.API.Background;
 using TaskAPI.Domain.Interfaces;
 using TaskAPI.Service.Services;
 
@@ -57,9 +58,14 @@ namespace TaskAPI.API
             services.AddSingleton<IAvatarStore, FileAvatarStore>();
             services.AddScoped<ISourceRepository, SourceRepository>();
             services.AddScoped<ISourceService, SourceService>();
-            // Depolar web kökü dışında: App_Data/repos/{projectId}.git
-            services.AddSingleton<ISourceStore>(provider => new GitSourceStore(
-                Path.Combine(provider.GetRequiredService<IWebHostEnvironment>().ContentRootPath, "App_Data", "repos")));
+            services.AddScoped<ISourceSyncRunner, SourceSyncRunner>();
+            services.AddSingleton<ISecretProtector, SecretProtector>();
+            services.AddMemoryCache();
+            // Kaynaklar GitHub'dadır; webhook ve zamanlayıcı yeni commit'leri arka planda alır.
+            services.AddHttpClient<IGitHubClient, GitHubClient>(client => client.Timeout = TimeSpan.FromSeconds(60));
+            services.AddSingleton<SourceSyncQueue>();
+            services.AddSingleton<ISourceSyncQueue>(provider => provider.GetRequiredService<SourceSyncQueue>());
+            services.AddHostedService<SourceSyncWorker>();
             services.AddScoped<IProjectRepository, ProjectRepository>();
             services.AddScoped<IProjectService, ProjectService>();
             services.AddScoped<IProjectColumnRepository, ProjectColumnRepository>();

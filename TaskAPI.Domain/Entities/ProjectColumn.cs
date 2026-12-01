@@ -7,7 +7,5 @@ namespace TaskAPI.Domain.Entities
         public int ProjectId { get; set; }
         public string Name { get; set; } = string.Empty;
         public int Order { get; set; }
-        // Kaynağı olan projede sistem sütunu "Onay bekliyor": teslim edilen görevler burada durur.
-        public bool IsReview { get; set; }
     }
 }

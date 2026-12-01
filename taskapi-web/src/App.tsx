@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Alert, App as AntApp, Button, ConfigProvider } from 'antd'
 import enUS from 'antd/locale/en_US'
 import trTR from 'antd/locale/tr_TR'
@@ -6,8 +6,10 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from './context/auth-context'
 import AuthProvider from './context/auth-provider'
 import { useCultureSync } from './context/culture-sync'
+import { useThemeMode } from './context/theme-mode'
+import { useThemeSync } from './context/theme-sync'
 import AppRouter from './router/app-router'
-import { appTheme } from './common/theme'
+import { antThemeFor } from './common/theme'
 import AppHeader from './components/app-header/app-header'
 import AppShell from './components/app-shell/app-shell'
 import ErrorBoundary from './components/error-boundary/error-boundary'
@@ -26,6 +28,9 @@ function AppContent() {
   } = useAuth()
 
   useCultureSync()
+  useThemeSync()
+  const { mode } = useThemeMode()
+  const antTheme = useMemo(() => antThemeFor(mode), [mode])
 
   const language = i18n.resolvedLanguage === 'en' ? 'en' : 'tr'
   const signedIn = session !== null && !restoring && restoreError === null
@@ -62,7 +67,7 @@ function AppContent() {
   }
 
   return (
-    <ConfigProvider locale={language === 'tr' ? trTR : enUS} theme={appTheme}>
+    <ConfigProvider locale={language === 'tr' ? trTR : enUS} theme={antTheme}>
       {/* AntD App: kısa süreli bildirimlerin (message) temayı ve dili alması için. */}
       <AntApp>
       <ErrorBoundary>

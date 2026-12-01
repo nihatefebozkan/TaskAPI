@@ -10,7 +10,6 @@ namespace TaskAPI.Domain.Dtos
         public int Order { get; set; } = -1;
         public TaskState Kind { get; set; }
         public int TaskCount { get; set; }
-        public bool IsReview { get; set; }
     }
 
     public class ColumnOrderDto

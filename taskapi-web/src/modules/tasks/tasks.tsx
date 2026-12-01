@@ -18,7 +18,7 @@ import type { TaskFilters, TaskInput, TaskItem, TaskState } from '../../types/ta
 import { getProject, getProjectColumns, getProjectMembers } from '../../utils/projects'
 import { getLabels, setTaskLabels } from '../../utils/labels'
 import type { ProjectLabel } from '../../types/comment'
-import { formatDate, formatDay, parseDate, toApiDate, toLocalInput } from '../../utils/date'
+import { dayEndToApi, dayStartToApi, formatDate, formatDay, parseDate, toLocalDay } from '../../utils/date'
 import { createTask, deleteTask, getTask, getTasks, releaseTask, takeTask, updateTask } from '../../utils/tasks'
 import { getErrorKey as toErrorKey } from '../../utils/errors'
 import { taskPriorityKeys, taskStateKeys } from '../../common/task-labels'
@@ -31,7 +31,7 @@ import ProjectSettings from '../projects/project-settings'
 import ProjectMembers from '../projects/project-members'
 import ProjectSummaryView from './project-summary'
 import ProjectSources from './project-sources'
-import TaskSubmission from './task-submission'
+import SourceUpdateNotice from './source-update-notice'
 import './styles/index.css'
 
 type TasksPageProps = {
@@ -130,6 +130,8 @@ export default function TasksPage({ onSessionExpired }: TasksPageProps) {
     const [loading, setLoading] = useState(true)
     const [busy, setBusy] = useState(false)
     const [reload, setReload] = useState(0)
+    // Güncellemeyi aldım işaretlenince kaynak sekmesi ve proje uyarısı birlikte yenilenir.
+    const [sourceKey, setSourceKey] = useState(0)
     const [view, setView] = useState<View>(null)
     const [selected, setSelected] = useState<TaskItem | null>(null)
     const [errorKey, setErrorKey] = useState<string | null>(null)
@@ -308,8 +310,8 @@ export default function TasksPage({ onSessionExpired }: TasksPageProps) {
                 editorForm.setFieldsValue({
                     title: task.title ?? '',
                     description: task.description ?? '',
-                    startDate: toLocalInput(task.startDate),
-                    dueDate: toLocalInput(task.dueDate),
+                    startDate: toLocalDay(task.startDate),
+                    dueDate: toLocalDay(task.dueDate),
                     state: task.state,
                     priority: task.priority,
                     assigneeId: task.assigneeId,
@@ -354,8 +356,14 @@ export default function TasksPage({ onSessionExpired }: TasksPageProps) {
         return runAction(async () => {
             const input: TaskInput = {
                 ...values,
-                startDate: toApiDate(values.startDate, selected?.startDate),
-                dueDate: toApiDate(values.dueDate, selected?.dueDate),
+                startDate: dayStartToApi(values.startDate, {
+                    original: selected?.startDate,
+                    min: project ? parseDate(project.startDate) : undefined,
+                }),
+                dueDate: dayEndToApi(values.dueDate, {
+                    original: selected?.dueDate,
+                    max: project ? parseDate(project.endDate) : undefined,
+                }),
                 assigneeId: values.assigneeId ?? null,
                 candidateIds: values.candidateIds ?? [],
             }
@@ -610,6 +618,15 @@ export default function TasksPage({ onSessionExpired }: TasksPageProps) {
                 />
             )}
 
+            {project && (
+                <SourceUpdateNotice
+                    projectId={project.id}
+                    reloadKey={reload + sourceKey}
+                    onOpenSources={() => setQuery({ view: 'sources', task: undefined })}
+                    onAcknowledged={() => setSourceKey(current => current + 1)}
+                />
+            )}
+
             <Tabs
                 className="tasks__view-tabs"
                 activeKey={pageView}
@@ -647,7 +664,12 @@ export default function TasksPage({ onSessionExpired }: TasksPageProps) {
             )}
 
             {pageView === 'sources' && project && (
-                <ProjectSources projectId={project.id} isClosed={project.isClosed} reloadKey={reload} />
+                <ProjectSources
+                    projectId={project.id}
+                    isClosed={project.isClosed}
+                    reloadKey={reload + sourceKey}
+                    onAcknowledged={() => setSourceKey(current => current + 1)}
+                />
             )}
 
             {pageView === 'board' && (<>
@@ -670,7 +692,7 @@ export default function TasksPage({ onSessionExpired }: TasksPageProps) {
                 tasks={visibleTasks}
                 loading={loading}
                 disabled={blocked}
-                formatDueDate={(value) => formatDate(value, language)}
+                formatDueDate={(value) => formatDay(value, language)}
                 memberNames={memberNames}
                 labels={labels}
                 canManage={project?.canManage === true}
@@ -765,7 +787,6 @@ export default function TasksPage({ onSessionExpired }: TasksPageProps) {
                                 reloadKey={reload}
                             />
                         }
-                        extra={<TaskSubmission taskId={detailTask.id} projectId={projectId} onChanged={() => setReload(current => current + 1)} />}
                         onEdit={() => {
                             // Düzenleyiciye geçerken adres temizlenir; kapanınca pano kalır.
                             setQuery({ task: undefined })

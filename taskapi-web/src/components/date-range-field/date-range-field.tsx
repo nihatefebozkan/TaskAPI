@@ -2,7 +2,7 @@ import { DatePicker, Grid } from 'antd'
 import dayjs from 'dayjs'
 import type { Dayjs } from 'dayjs'
 import { useTranslation } from 'react-i18next'
-import { displayFormat, localValueFormat } from '../../utils/date'
+import { dayValueFormat, displayFormat } from '../../utils/date'
 import './styles/index.css'
 
 /** Form değeri: yerel gün olarak [başlangıç, bitiş]; boşsa undefined. */
@@ -41,13 +41,13 @@ export default function DateRangeField({ value, onChange, disabled, id, 'aria-la
       placement={isPhone ? 'bottomLeft' : undefined}
       disabled={disabled}
       allowEmpty={[true, true]}
-      format={displayFormat(language, false)}
+      format={displayFormat(language)}
       placeholder={[t('dates.from'), t('dates.to')]}
       presets={presets}
       value={value ? [value[0] ? dayjs(value[0]) : null, value[1] ? dayjs(value[1]) : null] : null}
       onChange={(dates) => {
-        const from = dates?.[0]?.format(localValueFormat.date) ?? ''
-        const to = dates?.[1]?.format(localValueFormat.date) ?? ''
+        const from = dates?.[0]?.format(dayValueFormat) ?? ''
+        const to = dates?.[1]?.format(dayValueFormat) ?? ''
         onChange?.(from || to ? [from, to] : undefined)
       }}
     />

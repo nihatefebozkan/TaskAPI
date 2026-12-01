@@ -9,6 +9,7 @@ export type ProfileResponse = {
   id: number;
   username: string;
   culture: string;
+  theme: string;
 };
 export type ChangePasswordRequest = {
   currentPassword: string;

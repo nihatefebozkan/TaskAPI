@@ -21,6 +21,19 @@ namespace TaskAPI.Core.Rules.Business
             return normalized;
         }
 
+        public const string DefaultTheme = "system";
+        private static readonly string[] SupportedThemes = ["system", "light", "dark"];
+
+        public static string NormalizeTheme(string? theme)
+        {
+            var normalized = theme?.Trim().ToLowerInvariant();
+
+            if (normalized is null || !SupportedThemes.Contains(normalized))
+                throw new TaskApiException(ErrorCodes.InvalidTheme, "Theme must be 'system', 'light' or 'dark'.", 400);
+
+            return normalized;
+        }
+
         // Geçersiz ya da eksik değerde hata vermez, varsayılan kültüre düşer (middleware için).
         public static string ResolveCulture(string? culture)
         {

@@ -13,6 +13,7 @@ namespace TaskAPI.Domain.Entities
         public string PasswordHash { get; set; }
         public DateTime CreatedAt { get; set; }
         public string Culture { get; set; } = "tr";
+        public string Theme { get; set; } = "system";
         public string? AvatarFile { get; set; }
         public ICollection<Role> Roles { get; set; } = new List<Role>();
     }

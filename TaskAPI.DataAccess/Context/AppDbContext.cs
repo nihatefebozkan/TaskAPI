@@ -22,9 +22,10 @@ namespace TaskAPI.DataAccess.Context
         public DbSet<TaskAPI.Domain.Entities.TaskCandidate> TaskCandidates { get; set; }
         public DbSet<TaskAPI.Domain.Entities.Notification> Notifications { get; set; }
         public DbSet<TaskAPI.Domain.Entities.ProjectColumn> ProjectColumns { get; set; }
-        public DbSet<TaskAPI.Domain.Entities.ProjectSource> ProjectSources { get; set; }
+        public DbSet<TaskAPI.Domain.Entities.SourceConnection> SourceConnections { get; set; }
+        public DbSet<TaskAPI.Domain.Entities.SourceCommit> SourceCommits { get; set; }
+        public DbSet<TaskAPI.Domain.Entities.SourceCommitFile> SourceCommitFiles { get; set; }
         public DbSet<TaskAPI.Domain.Entities.SourceSync> SourceSyncs { get; set; }
-        public DbSet<TaskAPI.Domain.Entities.TaskSubmission> TaskSubmissions { get; set; }
         public DbSet<TaskAPI.Domain.Entities.TaskComment> TaskComments { get; set; }
         public DbSet<TaskAPI.Domain.Entities.ProjectLabel> ProjectLabels { get; set; }
         public DbSet<TaskAPI.Domain.Entities.TaskLabel> TaskLabels { get; set; }
@@ -42,14 +43,50 @@ namespace TaskAPI.DataAccess.Context
         {
             base.OnModelCreating(modelBuilder);
 
-            modelBuilder.Entity<TaskAPI.Domain.Entities.ProjectSource>(source =>
+            modelBuilder.Entity<TaskAPI.Domain.Entities.SourceConnection>(connection =>
             {
-                source.HasKey(item => item.ProjectId);
-                source.Property(item => item.HeadCommit).HasMaxLength(40).IsRequired();
-                source.HasOne<TaskAPI.Domain.Entities.Project>()
+                connection.HasKey(item => item.ProjectId);
+                connection.Property(item => item.Provider).HasMaxLength(20).IsRequired();
+                connection.Property(item => item.Owner).HasMaxLength(100).IsRequired();
+                connection.Property(item => item.Repository).HasMaxLength(100).IsRequired();
+                connection.Property(item => item.Branch).HasMaxLength(200).IsRequired();
+                connection.Property(item => item.EncryptedToken).HasMaxLength(1000).IsRequired();
+                connection.Property(item => item.TokenHint).HasMaxLength(10).IsRequired();
+                connection.Property(item => item.EncryptedWebhookSecret).HasMaxLength(500).IsRequired();
+                connection.Property(item => item.HeadCommit).HasMaxLength(40);
+                connection.Property(item => item.HeadMessage).HasMaxLength(200);
+                connection.Property(item => item.HeadAuthor).HasMaxLength(100);
+                connection.Property(item => item.ETag).HasMaxLength(200);
+                connection.Property(item => item.LastError).HasMaxLength(100);
+                connection.HasOne<TaskAPI.Domain.Entities.Project>()
                     .WithOne()
-                    .HasForeignKey<TaskAPI.Domain.Entities.ProjectSource>(item => item.ProjectId)
+                    .HasForeignKey<TaskAPI.Domain.Entities.SourceConnection>(item => item.ProjectId)
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<TaskAPI.Domain.Entities.SourceCommit>(commit =>
+            {
+                commit.Property(item => item.Sha).HasMaxLength(40).IsRequired();
+                commit.Property(item => item.Message).HasMaxLength(1000).IsRequired();
+                commit.Property(item => item.AuthorName).HasMaxLength(100).IsRequired();
+                commit.Property(item => item.AuthorLogin).HasMaxLength(100);
+                commit.Property(item => item.AuthorEmail).HasMaxLength(200);
+                commit.HasIndex(item => new { item.ProjectId, item.Sha }).IsUnique();
+                commit.HasIndex(item => new { item.ProjectId, item.CommittedAt });
+                commit.HasMany(item => item.Files)
+                    .WithOne()
+                    .HasForeignKey(item => item.CommitId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                commit.HasOne<TaskAPI.Domain.Entities.Project>()
+                    .WithMany()
+                    .HasForeignKey(item => item.ProjectId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<TaskAPI.Domain.Entities.SourceCommitFile>(file =>
+            {
+                file.Property(item => item.Path).HasMaxLength(500).IsRequired();
+                file.Property(item => item.Status).HasMaxLength(20).IsRequired();
             });
 
             modelBuilder.Entity<TaskAPI.Domain.Entities.SourceSync>(sync =>
@@ -103,6 +140,11 @@ namespace TaskAPI.DataAccess.Context
                 .Property(user => user.Culture)
                 .HasMaxLength(5)
                 .HasDefaultValue(AccountRules.DefaultCulture);
+
+            modelBuilder.Entity<TaskAPI.Domain.Entities.User>()
+                .Property(user => user.Theme)
+                .HasMaxLength(10)
+                .HasDefaultValue(AccountRules.DefaultTheme);
 
             modelBuilder.Entity<TaskAPI.Domain.Entities.Task>()
                 .HasQueryFilter(task => task.DeletedAt == null);

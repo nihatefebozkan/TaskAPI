@@ -48,6 +48,20 @@ namespace TaskAPI.API.Controllers
                 }, logger, httpContextAccessor, nameof(ChangeCulture));
         }
 
+        // Tema tercihi (system / light / dark) hesapta saklanır; arayüz açılışta profilden okur.
+        [HttpPost("Theme")]
+        public async Task<IActionResult> ChangeTheme(string theme)
+        {
+            return await MethodExecutor.ExecuteAsync<IActionResult>(
+                async () =>
+                {
+                    var changed = await authService.ChangeTheme(theme);
+
+                    return Ok(changed);
+
+                }, logger, httpContextAccessor, nameof(ChangeTheme));
+        }
+
         [HttpGet("Profile")]
         public async Task<IActionResult> GetProfile()
         {

@@ -4,67 +4,70 @@ export type SourceEntry = {
   sha: string
 }
 
-/** Proje sayfası → Kaynaklar. Senkronize edilen sürüm indirilebilir. */
-export type SourceStatus = {
-  hasSource: boolean
-  canManage: boolean
-  headCommit: string | null
-  fileCount: number
-  totalBytes: number
-  updatedAt: string | null
-  updatedByUsername: string | null
-  syncedCommit: string | null
-  syncedAt: string | null
-  isUpToDate: boolean
-  files: SourceEntry[]
-}
-
-export const SubmissionStatuses = { Pending: 0, Approved: 1, Rejected: 2 } as const
-export type SubmissionStatus = typeof SubmissionStatuses[keyof typeof SubmissionStatuses]
-
-export type ManifestEntry = { path: string; sha: string }
-
-export type SubmissionPlan = {
-  baseCommit: string
-  needed: string[]
-  added: string[]
-  deleted: string[]
-  unchanged: number
-}
-
-export type Submission = {
-  id: number
-  taskId: number
-  username: string
-  note: string
-  status: SubmissionStatus
-  changedFiles: number
-  commitSha: string
-  createdAt: string
-  reviewedByUsername: string | null
-  reviewedAt: string | null
-  reviewNote: string | null
-}
-
-export type SubmissionList = {
-  hasSource: boolean
-  canSubmit: boolean
-  canReview: boolean
-  isSynced: boolean
-  items: Submission[]
-}
-
-export type DiffFile = {
-  path: string
-  oldPath: string | null
-  status: string
+export type SourceCommit = {
+  sha: string
+  message: string
+  authorName: string
+  authorLogin: string | null
+  committedAt: string
   additions: number
   deletions: number
-  isBinary: boolean
+  changedFiles: number
+  url: string
 }
 
-export type SubmissionDiff = {
-  files: DiffFile[]
-  patch: string
-  truncated: boolean
+export type SourceRepository = {
+  owner: string
+  name: string
+  branch: string
+  url: string
+  cloneUrl: string
+  connectedAt: string
+  connectedByUsername: string | null
+  /** Yalnız yöneticiye gelir. */
+  tokenHint: string | null
+  webhookSecret: string | null
+}
+
+/** Proje sayfası → Kaynaklar: bağlı GitHub deposu, son commit'ler ve dosyalar. */
+export type SourceStatus = {
+  isConnected: boolean
+  canManage: boolean
+  repository: SourceRepository | null
+  head: SourceCommit | null
+  lastCheckedAt: string | null
+  lastError: string | null
+  seenCommit: string | null
+  seenAt: string | null
+  isUpToDate: boolean
+  recentCommits: SourceCommit[]
+  files: SourceEntry[]
+  filesTruncated: boolean
+}
+
+/** Proje açılınca: kullanıcının henüz almadığı commit'ler. */
+export type SourceUpdates = {
+  isConnected: boolean
+  isUpToDate: boolean
+  neverSynced: boolean
+  headCommit: string | null
+  branch: string | null
+  cloneUrl: string | null
+  missingCount: number
+  commits: SourceCommit[]
+}
+
+export type SourceConnectInput = {
+  projectId: number
+  repository: string
+  branch?: string
+  token: string
+}
+
+export type SourceFile = {
+  path: string
+  size: number
+  isBinary: boolean
+  content: string | null
+  url: string
 }

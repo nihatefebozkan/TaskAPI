@@ -4,9 +4,6 @@ export const NotificationTypes = {
   MemberCreatedTask: 3,
   AddedToProject: 4,
   MemberLeft: 5,
-  SubmissionCreated: 6,
-  SubmissionApproved: 7,
-  SubmissionRejected: 8,
   RemovedFromProject: 9,
   CommentAdded: 10,
 } as const

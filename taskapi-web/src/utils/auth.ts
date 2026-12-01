@@ -292,6 +292,11 @@ export async function changePassword(
   }
 }
 
+/** Tema tercihini (system / light / dark) hesaba kaydeder. */
+export async function changeTheme(theme: string): Promise<void> {
+  await authenticatedRequest<boolean>(`api/Auth/Theme?theme=${encodeURIComponent(theme)}`, { method: 'POST' })
+}
+
 /** Dil tercihini kaydeder; yeni erişim anahtarı culture claim'ini taşısın diye oturum yenilenir. */
 export async function changeCulture(culture: string): Promise<void> {
   await authenticatedRequest<boolean>(`api/Auth/Culture?culture=${encodeURIComponent(culture)}`, { method: 'POST' })

@@ -89,3 +89,19 @@
 .diff-viewer__file .diff-gutter {
   color: var(--app-muted);
 }
+
+/* Koyu tema: react-diff-view'in açık renkli satır zeminleri koyu karşılıklarıyla değişir. */
+[data-theme='dark'] .diff-viewer__file .diff {
+  --diff-background-color: var(--app-surface);
+  --diff-text-color: var(--app-text);
+  --diff-selection-background-color: #2b3a55;
+  --diff-gutter-insert-background-color: #12351f;
+  --diff-gutter-delete-background-color: #3d1818;
+  --diff-gutter-selected-background-color: #3a3410;
+  --diff-code-insert-background-color: #0f2a18;
+  --diff-code-delete-background-color: #321414;
+  --diff-code-insert-edit-background-color: #1f5a32;
+  --diff-code-delete-edit-background-color: #6b2525;
+  --diff-code-selected-background-color: #3a3410;
+  --diff-omit-gutter-line-color: var(--app-danger);
+}

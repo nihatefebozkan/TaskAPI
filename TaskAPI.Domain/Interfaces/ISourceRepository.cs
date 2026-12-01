@@ -4,14 +4,19 @@ namespace TaskAPI.Domain.Interfaces
 {
     public interface ISourceRepository
     {
-        Task<ProjectSource?> GetSource(int projectId);
-        System.Threading.Tasks.Task SaveSource(ProjectSource source);
+        Task<SourceConnection?> GetConnection(int projectId);
+        Task<List<int>> GetConnectedProjectIds();
+        System.Threading.Tasks.Task SaveConnection(SourceConnection connection);
+        // Bağlantı, commit geçmişi ve kullanıcıların "aldım" kayıtları birlikte silinir.
+        System.Threading.Tasks.Task DeleteConnection(int projectId);
+
+        Task<HashSet<string>> GetKnownShas(int projectId, IEnumerable<string> shas);
+        System.Threading.Tasks.Task AddCommits(IEnumerable<SourceCommit> commits);
+        Task<List<SourceCommit>> GetRecentCommits(int projectId, int count);
+        // Kullanıcının aldığı commit'ten sonra gelenler (aldığı commit bilinmiyorsa en yeniler).
+        Task<(List<SourceCommit> Items, int Total)> GetCommitsAfter(int projectId, string? sha, int max);
+
         Task<SourceSync?> GetSync(int projectId, int userId);
         System.Threading.Tasks.Task SaveSync(SourceSync sync);
-        System.Threading.Tasks.Task AddSubmission(TaskSubmission submission);
-        System.Threading.Tasks.Task UpdateSubmission(TaskSubmission submission);
-        Task<TaskSubmission?> GetSubmission(int id);
-        Task<List<TaskSubmission>> GetSubmissions(int taskId);
-        Task<bool> HasPendingSubmission(int taskId);
     }
 }

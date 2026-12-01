@@ -11,5 +11,6 @@ namespace TaskAPI.Domain.Interfaces
         Task<(LoginResponseDto Response, string RefreshToken, DateTime RefreshTokenExpireAt)> Refresh(string refreshToken);
         Task<bool> Logout(string refreshToken);
         Task<bool> ChangeCulture(string culture);
+        Task<bool> ChangeTheme(string theme);
     }
 }

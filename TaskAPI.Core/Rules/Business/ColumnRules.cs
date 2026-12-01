@@ -19,35 +19,16 @@ namespace TaskAPI.Core.Rules.Business
             return index >= count - 1 ? TaskState.Completed : TaskState.InProgress;
         }
 
-        public static string ReviewName(CultureInfo culture)
-        {
-            return culture.TwoLetterISOLanguageName == "en" ? "Awaiting review" : "Onay bekliyor";
-        }
-
-        // Görev için sütun: istenen türün ilk sütunu ("Onay bekliyor" atlanır), yoksa başlangıç sütunu.
+        // Görev için sütun: istenen türün ilk sütunu, yoksa başlangıç sütunu.
         public static (ProjectColumn Column, TaskState State) Pick(IReadOnlyList<ProjectColumn> columns, TaskState state)
         {
             for (var index = 0; index < columns.Count; index++)
             {
-                if (!columns[index].IsReview && KindAt(index, columns.Count) == state)
+                if (KindAt(index, columns.Count) == state)
                     return (columns[index], state);
             }
 
             return (columns[0], KindAt(0, columns.Count));
-        }
-
-        public static void EnsureNotReview(ProjectColumn column)
-        {
-            if (column.IsReview)
-                throw new TaskApiException(ErrorCodes.ColumnLocked, "The review column is managed by the system.", 409);
-        }
-
-        // "Onay bekliyor" her zaman tamamlandı sütunundan hemen önce durur.
-        public static void EnsureReviewBeforeLast(IReadOnlyList<ProjectColumn> orderedColumns)
-        {
-            var index = orderedColumns.ToList().FindIndex(column => column.IsReview);
-            if (index >= 0 && index != orderedColumns.Count - 2)
-                throw new TaskApiException(ErrorCodes.ColumnLocked, "The review column must stay right before the last column.", 409);
         }
 
         public static IReadOnlyList<string> DefaultNames(CultureInfo culture)

@@ -7,21 +7,88 @@ namespace TaskAPI.DataAccess.Repositories
 {
     public class SourceRepository(AppDbContext context) : ISourceRepository
     {
-        public async Task<ProjectSource?> GetSource(int projectId)
+        public async Task<SourceConnection?> GetConnection(int projectId)
         {
-            return await context.ProjectSources.AsNoTracking().FirstOrDefaultAsync(source => source.ProjectId == projectId);
+            return await context.SourceConnections.AsNoTracking().FirstOrDefaultAsync(item => item.ProjectId == projectId);
         }
 
-        public async System.Threading.Tasks.Task SaveSource(ProjectSource source)
+        // Silinmiş projelerin bağlantısı arka planda sorulmaz.
+        public async Task<List<int>> GetConnectedProjectIds()
         {
-            var existing = await context.ProjectSources.FirstOrDefaultAsync(item => item.ProjectId == source.ProjectId);
+            return await context.SourceConnections
+                .AsNoTracking()
+                .Where(item => context.Projects.Any(project => project.Id == item.ProjectId && project.DeletedAt == null))
+                .Select(item => item.ProjectId)
+                .ToListAsync();
+        }
+
+        public async System.Threading.Tasks.Task SaveConnection(SourceConnection connection)
+        {
+            var existing = await context.SourceConnections.FirstOrDefaultAsync(item => item.ProjectId == connection.ProjectId);
 
             if (existing is null)
-                context.ProjectSources.Add(source);
+                context.SourceConnections.Add(connection);
             else
-                context.Entry(existing).CurrentValues.SetValues(source);
+                context.Entry(existing).CurrentValues.SetValues(connection);
 
             await context.SaveChangesAsync();
+        }
+
+        public async System.Threading.Tasks.Task DeleteConnection(int projectId)
+        {
+            await context.SourceCommits.Where(item => item.ProjectId == projectId).ExecuteDeleteAsync();
+            await context.SourceSyncs.Where(item => item.ProjectId == projectId).ExecuteDeleteAsync();
+            await context.SourceConnections.Where(item => item.ProjectId == projectId).ExecuteDeleteAsync();
+        }
+
+        public async Task<HashSet<string>> GetKnownShas(int projectId, IEnumerable<string> shas)
+        {
+            var list = shas.Distinct().ToList();
+            var known = await context.SourceCommits
+                .AsNoTracking()
+                .Where(item => item.ProjectId == projectId && list.Contains(item.Sha))
+                .Select(item => item.Sha)
+                .ToListAsync();
+
+            return known.ToHashSet(StringComparer.Ordinal);
+        }
+
+        public async System.Threading.Tasks.Task AddCommits(IEnumerable<SourceCommit> commits)
+        {
+            context.SourceCommits.AddRange(commits);
+            await context.SaveChangesAsync();
+        }
+
+        public async Task<List<SourceCommit>> GetRecentCommits(int projectId, int count)
+        {
+            return await context.SourceCommits
+                .AsNoTracking()
+                .Where(item => item.ProjectId == projectId)
+                .OrderByDescending(item => item.CommittedAt)
+                .ThenByDescending(item => item.Id)
+                .Take(count)
+                .ToListAsync();
+        }
+
+        public async Task<(List<SourceCommit> Items, int Total)> GetCommitsAfter(int projectId, string? sha, int max)
+        {
+            var commits = context.SourceCommits.AsNoTracking().Where(item => item.ProjectId == projectId);
+
+            if (sha is not null)
+            {
+                var seen = await commits.Where(item => item.Sha == sha).Select(item => new { item.CommittedAt, item.Id }).FirstOrDefaultAsync();
+                if (seen is not null)
+                    commits = commits.Where(item => item.CommittedAt > seen.CommittedAt || (item.CommittedAt == seen.CommittedAt && item.Id > seen.Id));
+            }
+
+            var total = await commits.CountAsync();
+            var items = await commits
+                .OrderByDescending(item => item.CommittedAt)
+                .ThenByDescending(item => item.Id)
+                .Take(max)
+                .ToListAsync();
+
+            return (items, total);
         }
 
         public async Task<SourceSync?> GetSync(int projectId, int userId)
@@ -41,37 +108,6 @@ namespace TaskAPI.DataAccess.Repositories
                 context.Entry(existing).CurrentValues.SetValues(sync);
 
             await context.SaveChangesAsync();
-        }
-
-        public async System.Threading.Tasks.Task AddSubmission(TaskSubmission submission)
-        {
-            context.TaskSubmissions.Add(submission);
-            await context.SaveChangesAsync();
-        }
-
-        public async System.Threading.Tasks.Task UpdateSubmission(TaskSubmission submission)
-        {
-            context.TaskSubmissions.Update(submission);
-            await context.SaveChangesAsync();
-        }
-
-        public async Task<TaskSubmission?> GetSubmission(int id)
-        {
-            return await context.TaskSubmissions.AsNoTracking().FirstOrDefaultAsync(submission => submission.Id == id);
-        }
-
-        public async Task<List<TaskSubmission>> GetSubmissions(int taskId)
-        {
-            return await context.TaskSubmissions
-                .AsNoTracking()
-                .Where(submission => submission.TaskId == taskId)
-                .OrderByDescending(submission => submission.CreatedAt)
-                .ToListAsync();
-        }
-
-        public async Task<bool> HasPendingSubmission(int taskId)
-        {
-            return await context.TaskSubmissions.AnyAsync(submission => submission.TaskId == taskId && submission.Status == Domain.Enums.SubmissionStatus.Pending);
         }
     }
 }

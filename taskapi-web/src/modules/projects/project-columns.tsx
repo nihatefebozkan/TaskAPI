@@ -99,15 +99,6 @@ export default function ProjectColumns({ project, onChanged }: ProjectColumnsPro
     return reordered
   }
 
-  // Onay sütunu her zaman son sütunun hemen önünde durmalı; bu düzeni bozacak ok baştan kapalıdır.
-  function breaksReview(index: number, offset: number) {
-    const target = index + offset
-    if (target < 0 || target >= columns.length) return false
-    const reordered = reorder(index, offset)
-    const review = reordered.findIndex(column => column.isReview)
-    return review !== -1 && review !== reordered.length - 2
-  }
-
   function move(index: number, offset: number) {
     const reordered = reorder(index, offset)
 
@@ -151,7 +142,6 @@ export default function ProjectColumns({ project, onChanged }: ProjectColumnsPro
   }
 
   function deleteHint(column: ProjectColumn) {
-    if (column.isReview) return t('projects.columnReviewHint')
     if (columns.length <= minColumns) return t('projects.columnMinHint', { count: minColumns })
     if (column.taskCount > 0) return t('projects.columnNotEmptyHint', { count: column.taskCount })
     return null
@@ -182,26 +172,24 @@ export default function ProjectColumns({ project, onChanged }: ProjectColumnsPro
                   onBlur={() => rename(column)}
                   onPressEnter={() => rename(column)}
                 />
-                {column.isReview
-                  ? <Tag color="purple">{t('projects.columnKindReview')}</Tag>
-                  : <Tag color={kindColors[column.kind]}>{t(kindKeys[column.kind])}</Tag>}
+                <Tag color={kindColors[column.kind]}>{t(kindKeys[column.kind])}</Tag>
                 <span className="project-columns__count">{t('projects.columnTaskCount', { count: column.taskCount })}</span>
                 <span className="project-columns__actions">
-                  <Tooltip title={breaksReview(index, -1) ? t('projects.columnReviewOrderHint') : t('projects.columnUp')}>
+                  <Tooltip title={t('projects.columnUp')}>
                     <Button
                       size="small"
                       icon={<ArrowUpOutlined />}
                       aria-label={t('projects.columnUp')}
-                      disabled={blocked || index === 0 || breaksReview(index, -1)}
+                      disabled={blocked || index === 0}
                       onClick={() => move(index, -1)}
                     />
                   </Tooltip>
-                  <Tooltip title={breaksReview(index, 1) ? t('projects.columnReviewOrderHint') : t('projects.columnDown')}>
+                  <Tooltip title={t('projects.columnDown')}>
                     <Button
                       size="small"
                       icon={<ArrowDownOutlined />}
                       aria-label={t('projects.columnDown')}
-                      disabled={blocked || index === columns.length - 1 || breaksReview(index, 1)}
+                      disabled={blocked || index === columns.length - 1}
                       onClick={() => move(index, 1)}
                     />
                   </Tooltip>

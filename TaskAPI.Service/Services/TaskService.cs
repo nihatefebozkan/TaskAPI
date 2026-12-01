@@ -20,7 +20,6 @@ namespace TaskAPI.Service.Services
         IUserRepository userRepository,
         INotificationService notificationService,
         IProjectColumnRepository columnRepository,
-        ISourceRepository sourceRepository,
         ILabelRepository labelRepository,
         ICommentRepository commentRepository,
         IAttachmentRepository attachmentRepository,
@@ -97,10 +96,6 @@ namespace TaskAPI.Service.Services
                     // Hedef sütun verilmezse (eski istemci) duruma göre sütun seçilir; durum her zaman sütundan gelir.
                     var (targetColumn, targetState) = await ResolveColumn(project.Id, dto.ColumnId ?? (dto.State == task.State ? task.ColumnId : null), dto.State);
                     dto.State = targetState;
-
-                    // Kaynağı olan projede: "Onay bekliyor"a yalnız teslimle girilir; tamamlandıya yalnız yönetici taşır.
-                    if (targetColumn.Id != task.ColumnId && await sourceRepository.GetSource(project.Id) is not null)
-                        SubmissionRules.EnsureManualMove(targetColumn.IsReview, targetState == TaskState.Completed && task.State != TaskState.Completed, canManage);
 
                     TaskRules.EnsureTitle(dto.Title);
                     TaskRules.EnsureDescription(dto.Description);

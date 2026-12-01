@@ -8,9 +8,6 @@ const bodyKeys: Record<number, string> = {
   [NotificationTypes.MemberCreatedTask]: 'notifications.memberCreatedTask',
   [NotificationTypes.AddedToProject]: 'notifications.addedToProject',
   [NotificationTypes.MemberLeft]: 'notifications.memberLeft',
-  [NotificationTypes.SubmissionCreated]: 'notifications.submissionCreated',
-  [NotificationTypes.SubmissionApproved]: 'notifications.submissionApproved',
-  [NotificationTypes.SubmissionRejected]: 'notifications.submissionRejected',
   [NotificationTypes.RemovedFromProject]: 'notifications.removedFromProject',
   [NotificationTypes.CommentAdded]: 'notifications.commentAdded',
 }

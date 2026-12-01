@@ -63,7 +63,6 @@ export type ProjectColumn = {
   order: number;
   kind: import('./task').TaskState;
   taskCount: number;
-  isReview: boolean;
 };
 
 export type SummaryTask = {

@@ -276,9 +276,7 @@ namespace TaskAPI.Service.Services
                     var columns = await columnRepository.GetByProject(project.Id);
                     ColumnRules.EnsureUniqueName(columns, name, null);
 
-                    // "Onay bekliyor" varsa yeni sütun onun önüne eklenir (tamamlandıdan hemen önce kalır).
-                    var reviewIndex = columns.FindIndex(column => column.IsReview);
-                    var position = ColumnRules.ResolveInsertPosition(dto.Order < 0 ? (reviewIndex >= 0 ? reviewIndex : null) : dto.Order, columns.Count);
+                    var position = ColumnRules.ResolveInsertPosition(dto.Order < 0 ? null : dto.Order, columns.Count);
                     await columnRepository.Insert(new ProjectColumn { ProjectId = project.Id, Name = name, Order = position }, DateTime.UtcNow);
                     await notificationService.ProjectChanged(project.Id);
 
@@ -314,7 +312,6 @@ namespace TaskAPI.Service.Services
                     var project = await GetManagedOpenProject(dto.ProjectId);
                     var current = await columnRepository.GetByProject(project.Id);
                     ColumnRules.EnsureSameColumns(current, dto.ColumnIds);
-                    ColumnRules.EnsureReviewBeforeLast(dto.ColumnIds.Select(id => current.First(column => column.Id == id)).ToList());
 
                     await columnRepository.Reorder(project.Id, dto.ColumnIds, DateTime.UtcNow);
                     await notificationService.ProjectChanged(project.Id);
@@ -332,7 +329,6 @@ namespace TaskAPI.Service.Services
                     var existing = await columnRepository.Get(columnId);
                     var project = await GetManagedOpenProject(existing?.ProjectId ?? 0);
                     var column = ColumnRules.RequireColumn(existing, project.Id);
-                    ColumnRules.EnsureNotReview(column);
                     var columns = await columnRepository.GetByProject(project.Id);
                     var counts = await columnRepository.CountTasks(project.Id);
                     ColumnRules.EnsureCanDelete(columns.Count, counts.GetValueOrDefault(column.Id));
@@ -370,7 +366,6 @@ namespace TaskAPI.Service.Services
                 Order = index,
                 Kind = ColumnRules.KindAt(index, columns.Count),
                 TaskCount = counts.GetValueOrDefault(column.Id),
-                IsReview = column.IsReview,
             }).ToList();
         }
 

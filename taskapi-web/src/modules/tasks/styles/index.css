@@ -302,179 +302,202 @@ button.project-sources__entry:focus-visible {
   overflow-wrap: anywhere;
 }
 
-/* Görev detayı → Teslim. */
-.task-submission {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.task-submission__head {
-  display: flex;
+/* Kaynaklar: depo başlığı, son commit, git komutları. */
+.project-sources__repo {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--app-space-2);
-}
-
-.task-submission__list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--app-space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.task-submission__item {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
   gap: 6px;
-  padding: 10px 12px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius);
+  color: var(--app-text);
 }
 
-.task-submission__meta {
+.project-sources__repo:hover {
+  color: var(--app-primary-text);
+}
+
+.project-sources__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--app-space-2);
+  margin: var(--app-space-3) 0 var(--app-space-2);
   font-size: 13px;
 }
 
-.task-submission__meta .ant-tag {
+.project-sources__head .ant-tag {
   margin: 0;
 }
 
-.task-submission__note {
+.project-sources__head-message {
+  min-width: 0;
+  max-width: 100%;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-sources__webhook {
+  margin-top: var(--app-space-3);
+}
+
+.project-sources__steps,
+.source-connect__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   margin: 0;
-  white-space: pre-wrap;
+  padding-left: 20px;
+}
+
+.source-commands {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 6px var(--app-space-3);
+  margin: var(--app-space-3) 0 0;
+  font-size: 13px;
+}
+
+.source-commands dt {
+  color: var(--app-muted);
+}
+
+.source-commands dd {
+  min-width: 0;
+  margin: 0;
   overflow-wrap: anywhere;
 }
 
-.task-submission__review {
-  margin: 0;
-  padding: 6px 10px;
-  border-left: 3px solid var(--app-border);
-  background: var(--app-surface-muted);
-  font-size: 13px;
-}
-
-.task-submission__form {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--app-space-3);
-}
-
-.task-submission__field {
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-  gap: 6px;
-  font-weight: 600;
-}
-
-.task-submission__plan {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.task-submission__plan p {
-  flex-basis: 100%;
-  margin: 0;
-}
-
-.task-submission__review-bar {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: var(--app-space-3);
-  padding-top: var(--app-space-3);
-  border-top: 1px solid var(--app-border);
-}
-
-.task-submission__review-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-/* Teslim: sürükle-bırak alanı ve tek dosya listesi. */
-.task-submission__drop {
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: var(--app-space-4);
-  border: 2px dashed var(--app-border);
-  border-radius: var(--app-radius);
-  color: var(--app-muted);
-  text-align: center;
-  transition: border-color 150ms, background-color 150ms;
-}
-
-.task-submission__drop--active {
-  border-color: var(--app-primary);
-  background: var(--app-primary-soft);
-}
-
-.task-submission__drop-icon {
-  color: var(--app-primary);
-  font-size: 28px;
-}
-
-.task-submission__drop-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-
-.task-submission__picked {
-  width: 100%;
-}
-
-.task-submission__picked p {
-  margin: 0 0 6px;
-}
-
-.task-submission__picked ul {
-  display: flex;
-  max-height: 220px;
-  flex-direction: column;
-  gap: 6px;
+/* Commit listesi. */
+.source-commits {
   margin: 0;
   padding: 0;
-  overflow-y: auto;
   list-style: none;
 }
 
-.task-submission__picked li {
+.source-commits__item {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--app-space-3);
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--app-border);
 }
 
-.task-submission__picked .ant-input {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+.source-commits__item:last-child {
+  border-bottom: 0;
 }
 
-.task-submission__folder-head {
+.source-commits--compact .source-commits__item {
+  padding: 8px 0;
+}
+
+.source-commits__main {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 6px;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.task-submission__root {
-  flex: none;
+.source-commits__message {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.source-commits__meta {
+  color: var(--app-muted);
+  font-size: 12px;
+}
+
+.source-commits__add {
+  color: var(--app-success);
+}
+
+.source-commits__del {
+  color: var(--app-danger);
+}
+
+.source-commits__sha code {
+  font-size: 12px;
+}
+
+/* Dosya görüntüleyici. */
+.source-file {
+  max-height: 65vh;
+  overflow: auto;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-surface-muted);
+}
+
+.source-file__code {
+  min-width: max-content;
+  margin: 0;
+  padding: 8px 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
+  line-height: 1.55;
+}
+
+.source-file__line {
+  display: flex;
+}
+
+.source-file__number {
+  position: sticky;
+  left: 0;
+  min-width: 48px;
+  padding: 0 12px 0 8px;
+  background: var(--app-surface-muted);
+  color: var(--app-muted);
+  text-align: right;
+  user-select: none;
+}
+
+.source-file__text {
+  padding-right: 16px;
+  white-space: pre;
+}
+
+.source-file__title {
+  overflow-wrap: anywhere;
+}
+
+/* Proje açılınca çıkan "kaynak değişti" penceresi. */
+.source-notice__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.source-notice__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-2);
+}
+
+.source-notice__spacer {
+  flex: 1;
+}
+
+.source-notice__more,
+.source-notice__hint {
+  margin: var(--app-space-2) 0 0;
+  color: var(--app-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 575px) {
+  .source-commands {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .source-notice__spacer {
+    display: none;
+  }
 }
 
 /* Telefonda tamamlanma kartı: halka üstte, etiket altında ortalı (dar kartta taşmaz). */

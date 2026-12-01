@@ -8,7 +8,7 @@ import type { ProjectInput, ProjectItem } from '../../types/project'
 import type { TaskItem } from '../../types/task'
 import { AppModules, PermissionLevels } from '../../types/role'
 import { ApiError } from '../../utils/api'
-import { formatDate, parseDate, toApiDate, toLocalInput } from '../../utils/date'
+import { dayEndToApi, dayStartToApi, formatDay, parseDate, parseDay, toLocalDay } from '../../utils/date'
 import { getErrorKey, isForbidden } from '../../utils/errors'
 import { createProject, getProject, updateProject } from '../../utils/projects'
 import { getTasks } from '../../utils/tasks'
@@ -66,8 +66,8 @@ export default function ProjectEditor({ projectId, embedded = false, onSaved, on
         form.setFieldsValue({
           name: project.name ?? '',
           description: project.description ?? '',
-          startDate: toLocalInput(project.startDate),
-          endDate: toLocalInput(project.endDate),
+          startDate: toLocalDay(project.startDate),
+          endDate: toLocalDay(project.endDate),
           isPersonal: project.isPersonal,
         })
       })
@@ -90,8 +90,8 @@ export default function ProjectEditor({ projectId, embedded = false, onSaved, on
     const input: ProjectInput = {
       name: values.name.trim(),
       description: values.description?.trim() ?? '',
-      startDate: toApiDate(values.startDate, selected?.startDate),
-      endDate: toApiDate(values.endDate, selected?.endDate),
+      startDate: dayStartToApi(values.startDate, { original: selected?.startDate }),
+      endDate: dayEndToApi(values.endDate, { original: selected?.endDate }),
       isPersonal: values.isPersonal === true,
     }
 
@@ -141,7 +141,7 @@ export default function ProjectEditor({ projectId, embedded = false, onSaved, on
                 <ul className="projects__exceeding-list">
                   {exceedingTasks.map(task => (
                     <li key={task.id}>
-                      #{task.id} {task.title} — {formatDate(task.dueDate, language)}
+                      #{task.id} {task.title} — {formatDay(task.dueDate, language)}
                     </li>
                   ))}
                 </ul>
@@ -182,14 +182,12 @@ export default function ProjectEditor({ projectId, embedded = false, onSaved, on
 
         <FormRow>
           <Form.Item name="startDate" label={t('projects.startDate')} rules={required}>
-            <DateField withTime min={openedAt} placeholder={t('dates.pick')} />
+            <DateField min={openedAt} placeholder={t('dates.pick')} />
           </Form.Item>
 
           <Form.Item name="endDate" label={t('projects.endDate')} rules={required}>
             <DateField
-              withTime
-              defaultTime="18:00"
-              min={startValue ? new Date(startValue) : openedAt}
+              min={parseDay(startValue) ?? openedAt}
               placeholder={t('dates.pick')}
             />
           </Form.Item>

@@ -4,11 +4,10 @@ import '@fontsource-variable/inter'
 import './locales/i18n'
 import './index.css'
 import App from './App.tsx'
-import { cssVariables } from './common/theme'
+import { applyTheme } from './context/theme-mode'
 
-for (const [name, value] of Object.entries(cssVariables)) {
-  document.documentElement.style.setProperty(name, value)
-}
+// Renkler çizimden önce yazılır; sayfa yanlış temada yanıp sönmez.
+applyTheme()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

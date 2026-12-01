@@ -5,6 +5,17 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>TaskAPI</title>
+    <!-- Uygulama yüklenmeden önce zemin seçili temada olsun (açık/koyu yanıp sönme olmasın). -->
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('theme') || 'system'
+          var dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.style.background = dark ? '#0F1115' : '#F7F8FA'
+          document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

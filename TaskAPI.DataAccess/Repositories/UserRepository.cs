@@ -190,6 +190,15 @@ namespace TaskAPI.DataAccess.Repositories
             return affectedRows == 1;
         }
 
+        public async Task<bool> SetTheme(int userId, string theme)
+        {
+            var affectedRows = await context.Users
+                .Where(user => user.Id == userId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(user => user.Theme, theme));
+
+            return affectedRows == 1;
+        }
+
         // Projeye eklenebilecek kullanıcılar: yönetici ve mevcut üyeler hariç, adı aramayı içerenler.
         public async Task<List<User>> SearchForProject(int projectId, int managerId, string search, int take)
         {

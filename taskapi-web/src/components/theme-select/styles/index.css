@@ -1,0 +1,9 @@
+.theme-select {
+  min-width: 120px;
+}
+
+.theme-select__option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

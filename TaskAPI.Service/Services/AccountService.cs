@@ -65,6 +65,22 @@ namespace TaskAPI.Service.Services
                 }, logger, httpContextAccessor, nameof(ChangeCulture));
         }
 
+        // Tema tercihi kaydedilir; erişim anahtarına yazılmaz, arayüz profilden okur.
+        public async Task<bool> ChangeTheme(string theme)
+        {
+            return await MethodExecutor.ExecuteAsync<bool>(
+                async () =>
+                {
+                    var userId = UserAccessRules.GetPreparedUserId(httpContextAccessor.HttpContext);
+                    var normalizedTheme = AccountRules.NormalizeTheme(theme);
+
+                    UserAccessRules.RequireExistingUser(await userRepository.GetById(userId));
+
+                    return await userRepository.SetTheme(userId, normalizedTheme);
+
+                }, logger, httpContextAccessor, nameof(ChangeTheme));
+        }
+
         public async Task<ProfileResponseDto> GetProfile()
         {
             return await MethodExecutor.ExecuteAsync<ProfileResponseDto>(
@@ -77,7 +93,8 @@ namespace TaskAPI.Service.Services
                     {
                         Id = user.Id,
                         Username = user.Username,
-                        Culture = user.Culture
+                        Culture = user.Culture,
+                        Theme = user.Theme
                     };
 
                 }, logger, httpContextAccessor, nameof(GetProfile));

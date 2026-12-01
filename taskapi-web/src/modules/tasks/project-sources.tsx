@@ -1,34 +1,35 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { InputHTMLAttributes } from 'react'
 import {
-  CheckCircleOutlined, CloudDownloadOutlined, CloudUploadOutlined, FileOutlined, FolderOutlined, HomeOutlined, RightOutlined,
-  RollbackOutlined, SyncOutlined,
+  CheckCircleOutlined, CloudDownloadOutlined, DisconnectOutlined, EditOutlined, ExclamationCircleOutlined, FileOutlined,
+  FolderOutlined, GithubOutlined, HomeOutlined, MoreOutlined, RightOutlined, RollbackOutlined, SyncOutlined,
 } from '@ant-design/icons'
-import { Alert, Button, Input, Skeleton, Tag } from 'antd'
+import { Alert, App, Button, Collapse, Dropdown, Input, Skeleton, Tag, Tooltip, Typography } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { EmptyState, NoticeStack, Panel } from '../../components'
-import type { SourceEntry as SourceFile, SourceStatus } from '../../types/source'
-import {
-  downloadSources, formatBytes, getSourceStatus, pickSourceFiles, sourceMaxFileBytes, sourceMaxTotalBytes,
-  syncSources, uploadSources,
-} from '../../utils/sources'
-import { formatDate } from '../../utils/date'
+import type { SourceEntry, SourceStatus } from '../../types/source'
+import { formatDate, formatRelative } from '../../utils/date'
 import { getErrorKey } from '../../utils/errors'
+import { formatBytes } from '../../utils/files'
+import { acknowledgeSource, disconnectSource, downloadSources, getSourceStatus, refreshSource, webhookUrl } from '../../utils/sources'
+import SourceCommands from './source-commands'
+import SourceCommitList from './source-commit-list'
+import SourceConnect from './source-connect'
+import SourceFileView from './source-file'
 
 type ProjectSourcesProps = {
   projectId: number
   isClosed: boolean
   reloadKey: number
+  /** Kullanıcı güncellemeyi aldığını işaretledi; proje uyarısı da kapanır. */
+  onAcknowledged: () => void
 }
-
-// Klasör seçimi standart dışı özniteliklerle yapılır (bütün güncel tarayıcılar destekler).
-const folderInputProps = { webkitdirectory: '', directory: '' } as InputHTMLAttributes<HTMLInputElement>
 
 type FolderEntry = { kind: 'folder'; name: string; path: string; count: number; size: number }
 type FileEntry = { kind: 'file'; name: string; path: string; size: number }
+type BusyKind = 'refresh' | 'download' | 'acknowledge' | 'disconnect'
 
 /** Düz dosya listesinden bir klasörün doğrudan içeriği: önce klasörler, sonra dosyalar (ada göre). */
-function listFolder(files: SourceFile[], dir: string, language: string) {
+function listFolder(files: SourceEntry[], dir: string, language: string) {
   const prefix = dir ? dir + '/' : ''
   const folders = new Map<string, FolderEntry>()
   const entries: FileEntry[] = []
@@ -54,18 +55,22 @@ function listFolder(files: SourceFile[], dir: string, language: string) {
   return [...[...folders.values()].sort(byName), ...entries.sort(byName)]
 }
 
-/** Proje sayfası → Kaynaklar: yönetici klasör yükler; herkes senkronize edip o sürümü indirir. */
-export default function ProjectSources({ projectId, isClosed, reloadKey }: ProjectSourcesProps) {
+/**
+ * Proje sayfası → Kaynaklar. Kaynağın tek doğrusu GitHub'dır: yönetici depoyu bağlar,
+ * herkes dosyaları gezer, son commit'leri görür ve güncellemeyi aldığını işaretler.
+ */
+export default function ProjectSources({ projectId, isClosed, reloadKey, onAcknowledged }: ProjectSourcesProps) {
   const { t, i18n } = useTranslation()
+  const { modal } = App.useApp()
   const language = i18n.resolvedLanguage ?? 'tr'
   const [status, setStatus] = useState<SourceStatus | null>(null)
-  const [busy, setBusy] = useState<'upload' | 'sync' | 'download' | null>(null)
+  const [busy, setBusy] = useState<BusyKind | null>(null)
   const [errorKey, setErrorKey] = useState<string | null>(null)
   const [successKey, setSuccessKey] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [dir, setDir] = useState('')
-  const [tooLarge, setTooLarge] = useState<string[]>([])
-  const folderInput = useRef<HTMLInputElement>(null)
+  const [connectOpen, setConnectOpen] = useState(false)
+  const [viewing, setViewing] = useState<string | null>(null)
   const mounted = useRef(true)
 
   useEffect(() => {
@@ -73,7 +78,12 @@ export default function ProjectSources({ projectId, isClosed, reloadKey }: Proje
     const controller = new AbortController()
 
     getSourceStatus(projectId, controller.signal)
-      .then(result => { setStatus(result); setDir('') })
+      .then(result => {
+        setStatus(result)
+        setErrorKey(null)
+        // Bulunulan klasör yeni sürümde de varsa orada kalınır.
+        setDir(current => current && result.files.some(file => file.path.startsWith(current + '/')) ? current : '')
+      })
       .catch(error => { if (!controller.signal.aborted) setErrorKey(getErrorKey(error)) })
 
     return () => {
@@ -82,15 +92,14 @@ export default function ProjectSources({ projectId, isClosed, reloadKey }: Proje
     }
   }, [projectId, reloadKey])
 
-  async function run(kind: 'upload' | 'sync' | 'download', action: () => Promise<void>, doneKey: string) {
+  async function run(kind: BusyKind, action: () => Promise<void>, doneKey: string | null) {
     if (busy) return
     setBusy(kind)
     setErrorKey(null)
-    setTooLarge([])
     setSuccessKey(null)
     try {
       await action()
-      if (mounted.current) setSuccessKey(doneKey)
+      if (mounted.current && doneKey) setSuccessKey(doneKey)
     } catch (error) {
       if (mounted.current) setErrorKey(getErrorKey(error))
     } finally {
@@ -98,203 +107,291 @@ export default function ProjectSources({ projectId, isClosed, reloadKey }: Proje
     }
   }
 
-  function upload(list: FileList | null) {
-    if (!list || list.length === 0) return
-    const files = pickSourceFiles(list)
-    if (folderInput.current) folderInput.current.value = ''
-
-    // Sınırı aşan dosyalar adıyla gösterilir; kullanıcı hangisini çıkaracağını bilir.
-    const oversized = files.filter(file => file.size > sourceMaxFileBytes)
-    if (oversized.length > 0) {
-      setTooLarge(oversized.map(file => file.webkitRelativePath || file.name))
-      setErrorKey('sources.fileTooLargeNamed')
-      return
-    }
-    if (files.reduce((sum, file) => sum + file.size, 0) > sourceMaxTotalBytes) { setErrorKey('sources.totalTooLarge'); return }
-    if (files.length === 0) { setErrorKey('errors.sourceEmpty'); return }
-
-    void run('upload', async () => {
-      const result = await uploadSources(projectId, files)
-      if (mounted.current) setStatus(result)
-    }, 'sources.uploaded')
+  function confirmDisconnect() {
+    modal.confirm({
+      title: t('sources.disconnectTitle'),
+      content: t('sources.disconnectBody'),
+      okText: t('sources.disconnect'),
+      okButtonProps: { danger: true },
+      cancelText: t('taskUi.cancel'),
+      onOk: () => run('disconnect', async () => {
+        await disconnectSource(projectId)
+        if (mounted.current) setStatus(current => current && { ...current, isConnected: false, repository: null, head: null, files: [], recentCommits: [] })
+      }, 'sources.disconnected'),
+    })
   }
-
-  const errorTitle = errorKey && t(errorKey, {
-    names: tooLarge.slice(0, 3).join(', ') + (tooLarge.length > 3 ? ' …' : ''),
-    count: tooLarge.length,
-  })
 
   if (!status) {
     return errorKey
-      ? <NoticeStack notices={[{ type: 'error', title: errorTitle }]} />
+      ? <NoticeStack notices={[{ type: 'error', title: t(errorKey) }]} />
       : <Panel><Skeleton active paragraph={{ rows: 5 }} /></Panel>
   }
 
-  const query = search.trim().toLocaleLowerCase(language)
-  const matches = query ? status.files.filter(file => file.path.toLocaleLowerCase(language).includes(query)) : []
-  const crumbs = dir ? dir.split('/') : []
+  const connectDialog = (
+    <SourceConnect
+      open={connectOpen}
+      projectId={projectId}
+      current={status.repository}
+      onCancel={() => setConnectOpen(false)}
+      onConnected={result => {
+        setConnectOpen(false)
+        setStatus(result)
+        setDir('')
+        setSuccessKey('sources.connected')
+        onAcknowledged()
+      }}
+    />
+  )
 
-  return (
-    <div className="project-sources">
-      <input
-        ref={folderInput}
-        type="file"
-        multiple
-        hidden
-        {...folderInputProps}
-        onChange={event => upload(event.target.files)}
-      />
+  const notices = (
+    <NoticeStack notices={[
+      errorKey && { type: 'error', title: t(errorKey) },
+      successKey && { type: 'success', title: t(successKey), onClose: () => setSuccessKey(null) },
+    ]} />
+  )
 
-      <NoticeStack notices={[
-        errorKey && { type: 'error', title: errorTitle },
-        successKey && { type: 'success', title: t(successKey), onClose: () => setSuccessKey(null) },
-      ]} />
-
-      {!status.hasSource ? (
+  if (!status.isConnected || !status.repository) {
+    return (
+      <div className="project-sources">
+        {notices}
         <Panel>
           <EmptyState
+            icon={<GithubOutlined />}
             title={t('sources.emptyTitle')}
             description={t(status.canManage ? 'sources.emptyManagerHint' : 'sources.emptyMemberHint')}
             action={status.canManage && (
-              <Button
-                type="primary"
-                icon={<CloudUploadOutlined />}
-                loading={busy === 'upload'}
-                disabled={busy !== null || isClosed}
-                onClick={() => folderInput.current?.click()}
-              >
-                {t('sources.uploadFolder')}
+              <Button type="primary" icon={<GithubOutlined />} disabled={isClosed} onClick={() => setConnectOpen(true)}>
+                {t('sources.connectGitHub')}
               </Button>
             )}
           />
         </Panel>
-      ) : (
-        <>
-          <Panel
-            title={t('sources.title')}
-            description={t('sources.meta', {
-              count: status.fileCount,
-              size: formatBytes(status.totalBytes, language),
-              user: status.updatedByUsername ?? '—',
-              date: status.updatedAt ? formatDate(status.updatedAt, language) : '—',
-            })}
-            extra={
-              <span className="project-sources__actions">
-                {status.canManage && (
-                  <Button
-                    icon={<CloudUploadOutlined />}
-                    loading={busy === 'upload'}
-                    disabled={busy !== null || isClosed}
-                    onClick={() => folderInput.current?.click()}
-                  >
-                    {t('sources.updateFolder')}
-                  </Button>
-                )}
-                <Button
-                  icon={<SyncOutlined />}
-                  loading={busy === 'sync'}
-                  disabled={busy !== null}
-                  onClick={() => run('sync', async () => {
-                    const result = await syncSources(projectId)
-                    if (mounted.current) setStatus(result)
-                  }, 'sources.synced')}
-                >
-                  {t('sources.sync')}
-                </Button>
-                <Button
-                  type="primary"
-                  icon={<CloudDownloadOutlined />}
-                  loading={busy === 'download'}
-                  disabled={busy !== null || !status.syncedCommit}
-                  title={!status.syncedCommit ? t('sources.syncFirst') : undefined}
-                  onClick={() => run('download', () => downloadSources(projectId), 'sources.downloaded')}
-                >
-                  {t('sources.download')}
-                </Button>
-              </span>
-            }
-          >
-            <div className="project-sources__state">
-              <span>{t('sources.head')}: <code>{status.headCommit?.slice(0, 7)}</code></span>
-              {status.syncedCommit ? (
-                status.isUpToDate
-                  ? <Tag icon={<CheckCircleOutlined />} color="success">{t('sources.upToDate')}</Tag>
-                  : <Tag color="warning">{t('sources.outdated', { commit: status.syncedCommit.slice(0, 7) })}</Tag>
-              ) : (
-                <Tag>{t('sources.notSynced')}</Tag>
-              )}
-              {status.syncedAt && (
-                <span className="project-sources__muted">{t('sources.syncedAt', { date: formatDate(status.syncedAt, language) })}</span>
-              )}
-            </div>
-            {!status.syncedCommit && <Alert type="info" showIcon title={t('sources.syncFirst')} />}
-          </Panel>
+        {connectDialog}
+      </div>
+    )
+  }
 
-          <Panel
-            flush
-            title={t('sources.files')}
-            extra={
-              <Input.Search
-                allowClear
-                size="small"
-                className="project-sources__search"
-                placeholder={t('sources.searchFiles')}
-                value={search}
-                onChange={event => setSearch(event.target.value)}
-              />
-            }
-          >
-            {query ? (
-              // Arama bütün klasörlerde yapılır; sonuçlar tam yoluyla listelenir, tıklanınca klasörüne gidilir.
-              matches.length === 0 ? (
-                <EmptyState compact title={t('sources.noFiles')} />
-              ) : (
-                <ul className="project-sources__files">
-                  {matches.map(file => {
-                    const parent = file.path.includes('/') ? file.path.slice(0, file.path.lastIndexOf('/')) : ''
-                    return (
-                      <li key={file.path}>
-                        <button
-                          type="button"
-                          className="project-sources__entry"
-                          title={t('sources.openFolder')}
-                          onClick={() => { setDir(parent); setSearch('') }}
-                        >
-                          <FileOutlined aria-hidden="true" />
-                          <span className="project-sources__path">{file.path}</span>
-                          <span className="project-sources__muted">{formatBytes(file.size, language)}</span>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              )
-            ) : (
-              <FolderList
-                files={status.files}
-                dir={dir}
-                crumbs={crumbs}
-                language={language}
-                onOpen={setDir}
-              />
+  const repository = status.repository
+  const head = status.head
+  const query = search.trim().toLocaleLowerCase(language)
+  const matches = query ? status.files.filter(file => file.path.toLocaleLowerCase(language).includes(query)) : []
+  const crumbs = dir ? dir.split('/') : []
+  const errorText = status.lastError && t(`errors.${errorKeyFor(status.lastError)}`)
+
+  return (
+    <div className="project-sources">
+      {notices}
+
+      <Panel
+        title={
+          <a className="project-sources__repo" href={repository.url} target="_blank" rel="noreferrer">
+            <GithubOutlined aria-hidden="true" /> {repository.owner}/{repository.name}
+          </a>
+        }
+        description={t('sources.repoMeta', {
+          user: repository.connectedByUsername ?? '—',
+          date: formatDate(repository.connectedAt, language),
+        })}
+        extra={
+          <span className="project-sources__actions">
+            <Tooltip title={status.lastCheckedAt ? t('sources.lastChecked', { time: formatRelative(status.lastCheckedAt, language) }) : undefined}>
+              <Button
+                icon={<SyncOutlined />}
+                loading={busy === 'refresh'}
+                disabled={busy !== null}
+                onClick={() => run('refresh', async () => {
+                  const result = await refreshSource(projectId)
+                  if (mounted.current) setStatus(result)
+                }, 'sources.refreshed')}
+              >
+                {t('sources.refresh')}
+              </Button>
+            </Tooltip>
+            <Button
+              icon={<CloudDownloadOutlined />}
+              loading={busy === 'download'}
+              disabled={busy !== null || !head}
+              onClick={() => run('download', () => downloadSources(projectId), null)}
+            >
+              {t('sources.download')}
+            </Button>
+            {status.canManage && (
+              <Dropdown
+                trigger={['click']}
+                menu={{
+                  items: [
+                    { key: 'edit', icon: <EditOutlined />, label: t('sources.editConnection'), disabled: isClosed },
+                    { key: 'disconnect', icon: <DisconnectOutlined />, label: t('sources.disconnect'), danger: true },
+                  ],
+                  onClick: ({ key }) => key === 'edit' ? setConnectOpen(true) : confirmDisconnect(),
+                }}
+              >
+                <Button icon={<MoreOutlined />} aria-label={t('sources.manage')} disabled={busy !== null} />
+              </Dropdown>
             )}
-          </Panel>
-        </>
+          </span>
+        }
+      >
+        {errorText && (
+          <Alert
+            type="warning"
+            showIcon
+            icon={<ExclamationCircleOutlined />}
+            title={t('sources.syncProblem')}
+            description={status.canManage ? `${errorText} ${t('sources.syncProblemManager')}` : errorText}
+            action={status.canManage && !isClosed && (
+              <Button size="small" onClick={() => setConnectOpen(true)}>{t('sources.editConnection')}</Button>
+            )}
+          />
+        )}
+
+        <div className="project-sources__head">
+          <Tag icon={<GithubOutlined />} className="project-sources__branch">{repository.branch}</Tag>
+          {head ? (
+            <>
+              <a href={head.url} target="_blank" rel="noreferrer"><code>{head.sha.slice(0, 7)}</code></a>
+              <span className="project-sources__head-message" title={head.message}>{head.message}</span>
+              <span className="project-sources__muted">
+                {head.authorLogin ?? head.authorName} · {formatRelative(head.committedAt, language)}
+              </span>
+            </>
+          ) : (
+            <span className="project-sources__muted">{t('sources.notReadYet')}</span>
+          )}
+        </div>
+
+        {head && (
+          <div className="project-sources__state">
+            {status.isUpToDate ? (
+              <Tag icon={<CheckCircleOutlined />} color="success">{t('sources.upToDate')}</Tag>
+            ) : (
+              <>
+                <Tag color="warning">{t(status.seenCommit ? 'sources.outdated' : 'sources.neverTaken')}</Tag>
+                <Button
+                  size="small"
+                  type="primary"
+                  loading={busy === 'acknowledge'}
+                  disabled={busy !== null}
+                  onClick={() => run('acknowledge', async () => {
+                    await acknowledgeSource(projectId)
+                    if (mounted.current) setStatus(current => current && { ...current, isUpToDate: true, seenCommit: head.sha })
+                    onAcknowledged()
+                  }, 'sources.acknowledged')}
+                >
+                  {t('sources.acknowledge')}
+                </Button>
+              </>
+            )}
+            {status.seenAt && (
+              <span className="project-sources__muted">{t('sources.seenAt', { time: formatRelative(status.seenAt, language) })}</span>
+            )}
+          </div>
+        )}
+
+        <SourceCommands cloneUrl={repository.cloneUrl} branch={repository.branch} />
+
+        {status.canManage && repository.webhookSecret && (
+          <Collapse
+            size="small"
+            className="project-sources__webhook"
+            items={[{
+              key: 'webhook',
+              label: t('sources.webhookTitle'),
+              children: (
+                <>
+                  <p className="project-sources__muted">{t('sources.webhookIntro')}</p>
+                  <ol className="project-sources__steps">
+                    <li>{t('sources.webhookStep1', { repo: `${repository.owner}/${repository.name}` })}</li>
+                    <li>{t('sources.webhookStep2')} <Typography.Text code copyable>{webhookUrl(projectId)}</Typography.Text></li>
+                    <li>{t('sources.webhookStep3')}</li>
+                    <li>{t('sources.webhookStep4')} <Typography.Text code copyable={{ text: repository.webhookSecret }}>••••••••</Typography.Text></li>
+                    <li>{t('sources.webhookStep5')}</li>
+                  </ol>
+                </>
+              ),
+            }]}
+          />
+        )}
+      </Panel>
+
+      <Panel
+        flush
+        title={t('sources.files')}
+        description={status.filesTruncated ? t('sources.filesTruncated') : undefined}
+        extra={
+          <Input.Search
+            allowClear
+            size="small"
+            className="project-sources__search"
+            placeholder={t('sources.searchFiles')}
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+          />
+        }
+      >
+        {query ? (
+          // Arama bütün klasörlerde yapılır; sonuçlar tam yoluyla listelenir, tıklanınca dosya açılır.
+          matches.length === 0 ? (
+            <EmptyState compact title={t('sources.noFiles')} />
+          ) : (
+            <ul className="project-sources__files">
+              {matches.slice(0, 200).map(file => (
+                <li key={file.path}>
+                  <button type="button" className="project-sources__entry" onClick={() => setViewing(file.path)}>
+                    <FileOutlined aria-hidden="true" />
+                    <span className="project-sources__path">{file.path}</span>
+                    <span className="project-sources__muted">{formatBytes(file.size, language)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )
+        ) : (
+          <FolderList
+            files={status.files}
+            dir={dir}
+            crumbs={crumbs}
+            language={language}
+            onOpen={setDir}
+            onOpenFile={setViewing}
+          />
+        )}
+      </Panel>
+
+      {status.recentCommits.length > 0 && (
+        <Panel title={t('sources.recentCommits')} flush>
+          <SourceCommitList commits={status.recentCommits} />
+        </Panel>
       )}
+
+      {connectDialog}
+      <SourceFileView projectId={projectId} path={viewing} onClose={() => setViewing(null)} />
     </div>
   )
 }
 
+// Sunucunun hata kodu → çeviri anahtarı (errors.ts ile aynı adlar).
+function errorKeyFor(code: string) {
+  const known: Record<string, string> = {
+    GITHUB_TOKEN_REJECTED: 'githubTokenRejected',
+    GITHUB_REPOSITORY_NOT_FOUND: 'githubRepositoryNotFound',
+    GITHUB_BRANCH_NOT_FOUND: 'githubBranchNotFound',
+    GITHUB_RATE_LIMITED: 'githubRateLimited',
+  }
+  return known[code] ?? 'githubUnavailable'
+}
+
 type FolderListProps = {
-  files: SourceFile[]
+  files: SourceEntry[]
   dir: string
   crumbs: string[]
   language: string
   onOpen: (dir: string) => void
+  onOpenFile: (path: string) => void
 }
 
-/** Kaynak gezgini: üstte konum şeridi, altında klasörün içeriği; klasöre tıklayınca içine girilir. */
-function FolderList({ files, dir, crumbs, language, onOpen }: FolderListProps) {
+/** Kaynak gezgini: üstte konum şeridi, altında klasörün içeriği; klasöre tıklayınca içine, dosyaya tıklayınca içeriğine. */
+function FolderList({ files, dir, crumbs, language, onOpen, onOpenFile }: FolderListProps) {
   const { t } = useTranslation()
   const entries = useMemo(() => listFolder(files, dir, language), [files, dir, language])
   const parent = crumbs.slice(0, -1).join('/')
@@ -349,11 +446,11 @@ function FolderList({ files, dir, crumbs, language, onOpen }: FolderListProps) {
                 <RightOutlined aria-hidden="true" className="project-sources__muted" />
               </button>
             ) : (
-              <div className="project-sources__entry project-sources__entry--file">
+              <button type="button" className="project-sources__entry project-sources__entry--file" onClick={() => onOpenFile(entry.path)}>
                 <FileOutlined aria-hidden="true" />
                 <span className="project-sources__path">{entry.name}</span>
                 <span className="project-sources__muted">{formatBytes(entry.size, language)}</span>
-              </div>
+              </button>
             )}
           </li>
         ))}

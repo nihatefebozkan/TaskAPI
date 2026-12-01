@@ -3,7 +3,7 @@
 Ekiplerin projelerini ve görevlerini birlikte yürüttüğü bir **proje ve görev yönetim sistemi**.
 ASP.NET Core (.NET 10) ile yazılmış katmanlı bir Web API ve React ile yazılmış bir web arayüzünden oluşur.
 
-Proje yöneticisi bir proje açar, üyeleri ekler ve görevleri kendi tanımladığı aşamalardan oluşan bir panoda yönetir. Üyeler görevlerini üstlenir, yorum yazar, dosya ekler, alt görevleri işaretler ve gerekirse kod değişikliklerini teslim edip yöneticinin onayına sunar. Değişiklikler bütün kullanıcılara anında yansır.
+Proje yöneticisi bir proje açar, üyeleri ekler ve görevleri kendi tanımladığı aşamalardan oluşan bir panoda yönetir. Üyeler görevlerini üstlenir, yorum yazar, dosya ekler ve alt görevleri işaretler. Projenin kaynak kodu GitHub deposuna bağlanır; biri push ettiğinde ekip haberdar olur. Değişiklikler bütün kullanıcılara anında yansır.
 
 ## İçindekiler
 
@@ -39,12 +39,12 @@ Proje yöneticisi bir proje açar, üyeleri ekler ve görevleri kendi tanımlad�
 - Alt görevler ve ilerleme çubuğu. Açık alt görevi olan görev tamamlanırken onay istenir.
 - Etkinlik geçmişi: kim oluşturdu, kim ne zaman değiştirdi.
 
-### Kaynak kodu ve teslim
-- Yönetici projenin kaynak klasörünü yükler; dosyalar sunucuda bir Git deposunda sürümlenir.
-- Üyeler son sürümü senkronize edip zip olarak indirir.
-- Kaynak dosyaları klasör ağacı olarak gezilir.
-- Üye görev için değişikliklerini teslim eder. Yönetici farkları satır satır inceleyip onaylar ya da gerekçe yazarak reddeder.
-- `node_modules`, `.git`, `bin`, `obj`, `dist` gibi klasörler hem arayüzde hem sunucuda elenir; `.gitignore` kuralları uygulanır.
+### Kaynak kodu (GitHub)
+- Yönetici projeyi bir GitHub deposuna bağlar (depo adresi, dal ve fine-grained erişim anahtarı). Anahtar veritabanında AES-GCM ile şifreli tutulur.
+- Yeni commit'ler webhook ile anında, webhook yoksa birkaç dakikada bir yoklamayla alınır (ETag sayesinde değişmeyen depo kotayı harcamaz).
+- Her commit'in yazarı, zamanı, satır ve dosya değişiklikleri kaydedilir.
+- Kullanıcı projeyi açınca, henüz almadığı commit'ler varsa "Kaynak dosyalar değişti" uyarısı ve `git pull` komutu gösterilir; "Güncellemeyi aldım" deyince bir sonraki push'a kadar çıkmaz.
+- Dosyalar klasör ağacı olarak gezilir, metin dosyaları uygulama içinde açılır; depo zip olarak indirilebilir.
 
 ### Diğer
 - Gösterge paneli: bana atananlar ya da yönettiğim projeler görünümü; geciken ve yaklaşan görevler.
@@ -62,7 +62,7 @@ Proje yöneticisi bir proje açar, üyeleri ekler ve görevleri kendi tanımlad�
 - Entity Framework Core 10 + SQL Server
 - JWT erişim belirteci ve HttpOnly çerezde yenileme belirteci (çoklu oturum)
 - SignalR (bildirimler ve canlı pano)
-- LibGit2Sharp (kaynak kodu sürümleme)
+- GitHub REST API (kaynak kodu, webhook)
 - AutoMapper
 - OpenAPI + Scalar (geliştirme ortamında API dokümantasyonu)
 
@@ -95,9 +95,9 @@ flowchart TD
 |---|---|
 | `TaskAPI.Domain` | Entity'ler, DTO'lar, enum'lar ve servis/repository arayüzleri. Başka projeye bağımlı değildir. |
 | `TaskAPI.Core` | İş ve erişim kuralları (`Rules/Access`, `Rules/Business`), hata kodları, `ErrorHandler`, `MethodExecutor`, şifre hash'leme, JWT, AutoMapper profili. |
-| `TaskAPI.DataAccess` | `AppDbContext`, repository'ler, migration'lar, JWT doğrulama ayarı, admin tohumlama ve Git tabanlı kaynak deposu. |
+| `TaskAPI.DataAccess` | `AppDbContext`, repository'ler, migration'lar, JWT doğrulama ayarı, admin tohumlama ve GitHub istemcisi. |
 | `TaskAPI.Service` | Kuralları ve repository'leri bir araya getiren servisler (görev, proje, kaynak, yorum, ek, bildirim…). |
-| `TaskAPI.API` | Controller'lar, SignalR hub'ı, dosya depoları (ekler, profil resimleri), `Program.cs`. |
+| `TaskAPI.API` | Controller'lar, SignalR hub'ı, dosya depoları (ekler, profil resimleri), kaynak senkron arka plan servisi, `Program.cs`. |
 | `taskapi-web` | React arayüzü. |
 
 ### Cevap formatı
@@ -221,7 +221,7 @@ Bütün uçlar `api/[controller]/[işlem]` biçimindedir; ayrıntılı liste gel
 | `Project` | Oluşturma, güncelleme, listeleme, üyeler, aşamalar, kapatma/açma, yönetici devri, özet |
 | `Task` | Oluşturma, güncelleme, taşıma, silme/geri alma, üstlenme/bırakma, admin listesi |
 | `Comment`, `Label`, `SubTask`, `Attachment` | Görev yorumları, proje etiketleri, alt görevler, dosya ekleri |
-| `Source` | Kaynak yükleme, senkronize etme, indirme; teslim, fark, onay/ret |
+| `Source` | GitHub deposu bağlama/kaldırma, durum, yeni commit'ler, "güncellemeyi aldım", dosya görüntüleme, zip indirme, webhook |
 | `Dashboard` | Gösterge paneli özeti |
 | `Notification` | Bildirimler, okundu işaretleme |
 | `User`, `Role` | Kullanıcılar, profil resmi, roller, proje içi üye yetkileri |
@@ -233,7 +233,8 @@ SignalR hub'ı: `/hubs/notifications` (bildirimler ve pano güncellemeleri).
 - **Şifreler:** HMAC-SHA256 ile sunucudaki gizli anahtar (pepper) eklenir, ardından rastgele salt ile 600.000 turluk PBKDF2-SHA256 uygulanır. Saklama biçimi sürümlüdür (`v1.600000.salt.hash`), karşılaştırma sabit sürelidir.
 - **Giriş:** Kullanıcı yoksa da sahte doğrulama çalıştırılır; "kullanıcı yok" ve "şifre yanlış" aynı cevabı verir.
 - **Oturumlar:** Kısa ömürlü JWT erişim belirteci bellekte tutulur. Yenileme belirteci HttpOnly çerezdedir ve her kullanımda yenilenir. Kullanıcı başına en fazla 10 oturum açık kalabilir; şifre değişince diğer oturumlar kapanır.
-- **Dosyalar:** Ekler, profil resimleri ve kaynak depoları web kökünün dışında tutulur ve yalnız yetki kontrolünden geçen API uçlarıyla sunulur.
+- **Dosyalar:** Ekler ve profil resimleri web kökünün dışında tutulur ve yalnız yetki kontrolünden geçen API uçlarıyla sunulur.
+- **GitHub:** Erişim anahtarı ve webhook sırrı şifreli saklanır, istemciye anahtar hiç dönmez; webhook istekleri `X-Hub-Signature-256` imzasıyla doğrulanır.
 - **Hatalar:** Beklenmedik hatalarda ayrıntı log'a yazılır, kullanıcıya genel bir mesaj ve izleme numarası (`correlationId`) döner.
 
 ## Yetkilendirme

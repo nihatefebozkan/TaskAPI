@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import {
-  CheckOutlined, DashboardOutlined, DownOutlined, RightOutlined, FolderOpenOutlined, FolderOutlined, GlobalOutlined, LogoutOutlined, MenuFoldOutlined, MenuOutlined,
+  CheckOutlined, DashboardOutlined, DownOutlined, MoonOutlined, RightOutlined, SunOutlined, FolderOpenOutlined, FolderOutlined, GlobalOutlined, LogoutOutlined, MenuFoldOutlined, MenuOutlined,
   MenuUnfoldOutlined, SafetyOutlined, TeamOutlined, UpOutlined, UserOutlined, UnorderedListOutlined } from '@ant-design/icons'
 import { Button, Drawer, Dropdown, Grid, Tooltip } from 'antd'
 import type { MenuProps } from 'antd'
@@ -12,6 +12,9 @@ import { usePermissions } from '../../context/permissions-context'
 import { useCurrentUsername } from '../../context/current-user'
 import { AppModules, PermissionLevels } from '../../types/role'
 import { languages } from '../../locales/i18n'
+import { themePreferences, useThemeMode } from '../../context/theme-mode'
+import { chooseTheme } from '../../context/theme-sync'
+import { themeIcons, themeLabelKeys } from '../../common/theme-options'
 import BrandLogo from '../brand-logo/brand-logo'
 import NotificationBell from '../notification-bell/notification-bell'
 import UserAvatar from '../user-avatar/user-avatar'
@@ -55,6 +58,8 @@ export default function AppSidebar() {
   // Telefonda hesap menüsü elle açılıp kapanır; "Dil" satırı diller listesini menünün içinde açar.
   const [accountOpen, setAccountOpen] = useState(false)
   const [languageOpen, setLanguageOpen] = useState(false)
+  const [themeOpen, setThemeOpen] = useState(false)
+  const { preference: themePreference, mode: themeMode } = useThemeMode()
   const navigate = useNavigate()
   const username = useCurrentUsername()
 
@@ -128,6 +133,14 @@ export default function AppSidebar() {
     extra: item.value === language ? <CheckOutlined /> : undefined,
   }))
 
+  const themeItems = themePreferences.map(value => ({
+    key: 'theme:' + value,
+    icon: themeIcons[value],
+    label: t(themeLabelKeys[value]),
+    extra: value === themePreference ? <CheckOutlined /> : undefined,
+  }))
+  const themeIcon = themeMode === 'dark' ? <MoonOutlined /> : <SunOutlined />
+
   const accountItems: MenuProps['items'] = [
     { key: 'profile', icon: <UserOutlined />, label: t('profile') },
     // Telefonda yana açılan alt menü ekran dışına düşer; "Dil" dokununca diller hemen altında açılır.
@@ -144,6 +157,20 @@ export default function AppSidebar() {
             : []),
         ]
       : [{ key: 'language', icon: <GlobalOutlined />, label: t('language'), children: languageItems }]),
+    // Tema: dil ile aynı düzen (masaüstünde alt menü, telefonda altında açılan liste).
+    ...(mobile
+      ? [
+          {
+            key: 'theme-toggle',
+            icon: themeIcon,
+            label: t('theme'),
+            extra: themeOpen ? <DownOutlined /> : <RightOutlined />,
+          },
+          ...(themeOpen
+            ? themeItems.map(item => ({ ...item, className: 'app-sidebar__language-option' }))
+            : []),
+        ]
+      : [{ key: 'theme', icon: themeIcon, label: t('theme'), children: themeItems }]),
     { type: 'divider' },
     { key: 'logout', icon: <LogoutOutlined />, label: t('logout'), danger: true, disabled: loggingOut },
   ]
@@ -154,8 +181,14 @@ export default function AppSidebar() {
       return
     }
 
+    if (key === 'theme-toggle') {
+      setThemeOpen(open => !open)
+      return
+    }
+
     setAccountOpen(false)
     setLanguageOpen(false)
+    setThemeOpen(false)
 
     if (key === 'profile') {
       setDrawerOpen(false)
@@ -163,6 +196,7 @@ export default function AppSidebar() {
     }
     if (key === 'logout') void handleLogout()
     if (key.startsWith('language:')) void i18n.changeLanguage(key.slice('language:'.length))
+    if (key.startsWith('theme:')) chooseTheme(key.slice('theme:'.length) as typeof themePreference)
   }
 
   const compact = collapsed && !mobile
@@ -200,7 +234,10 @@ export default function AppSidebar() {
         // Menü içi tıklamalar kapanmayı onAccountClick'e bırakır ("Dil" açıkken menü açık kalır).
         if (info.source === 'menu') return
         setAccountOpen(open)
-        if (!open) setLanguageOpen(false)
+        if (!open) {
+          setLanguageOpen(false)
+          setThemeOpen(false)
+        }
       }}
       menu={{ items: accountItems, onClick: onAccountClick }}
     >

@@ -20,6 +20,7 @@ namespace TaskAPI.Domain.Interfaces
         System.Threading.Tasks.Task DeleteSession(string tokenHash);
         System.Threading.Tasks.Task DeleteOtherSessions(int userId, string? keepTokenHash);
         Task<bool> SetCulture(int userId, string culture);
+        Task<bool> SetTheme(int userId, string theme);
         Task<bool> SetAvatar(int userId, string? avatarFile);
         Task<List<User>> SearchForProject(int projectId, int managerId, string search, int take);
     }

@@ -1,32 +1,34 @@
-using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
-using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
+using TaskAPI.Core.Exceptions;
 using TaskAPI.Core.Helpers;
 using TaskAPI.Core.Rules.Access;
 using TaskAPI.Core.Rules.Business;
 using TaskAPI.Domain.Dtos;
 using TaskAPI.Domain.Entities;
-using TaskAPI.Domain.Enums;
 using TaskAPI.Domain.Interfaces;
 
 namespace TaskAPI.Service.Services
 {
-    // Proje kaynakları ve görev teslimleri:
-    // yönetici yükler (tam hali) → üye senkronize edip indirir → değişikliklerini teslim eder → yönetici inceler, onaylar ya da reddeder.
+    // Proje kaynakları GitHub'dadır: yönetici depoyu bağlar, herkes dosyaları gezer ve yeni commit'leri görür.
+    // Kullanıcı "güncellemeyi aldım" dediği commit'ten sonra gelenler için proje açılınca uyarılır.
     public class SourceService(
         ISourceRepository sourceRepository,
-        ISourceStore sourceStore,
+        ISourceSyncRunner syncRunner,
+        IGitHubClient gitHub,
+        ISecretProtector secretProtector,
         IProjectRepository projectRepository,
-        IProjectColumnRepository columnRepository,
-        ITaskRepository taskRepository,
         IUserRepository userRepository,
         INotificationService notificationService,
+        IMemoryCache cache,
         ILogger<SourceService> logger,
         IHttpContextAccessor httpContextAccessor) : ISourceService
     {
-        private const int MaxPatchChars = 2_000_000;
+        private const int RecentCommitCount = 15;
+        private const int UpdateCommitCount = 20;
 
         public async Task<SourceStatusDto> GetStatus(int projectId)
         {
@@ -34,85 +36,157 @@ namespace TaskAPI.Service.Services
                 async () =>
                 {
                     var (project, userId, canManage) = await GetVisibleProject(projectId);
-
-                    return await BuildStatus(project, userId, canManage);
+                    return await BuildStatus(project.Id, userId, canManage);
 
                 }, logger, httpContextAccessor, nameof(GetStatus));
         }
 
-        public async Task<SourceStatusDto> Upload(int projectId, List<SourceUploadFile> files)
+        public async Task<SourceUpdatesDto> GetUpdates(int projectId)
+        {
+            return await MethodExecutor.ExecuteAsync<SourceUpdatesDto>(
+                async () =>
+                {
+                    var (project, userId, _) = await GetVisibleProject(projectId);
+                    return await BuildUpdates(project.Id, userId);
+
+                }, logger, httpContextAccessor, nameof(GetUpdates));
+        }
+
+        public async Task<SourceStatusDto> Connect(SourceConnectDto dto)
         {
             return await MethodExecutor.ExecuteAsync<SourceStatusDto>(
+                async () =>
+                {
+                    var (project, userId, canManage) = await GetVisibleProject(dto.ProjectId);
+                    ProjectAccessRules.EnsureCanManage(project, userId, canManage);
+                    ProjectRules.EnsureOpen(project, DateTime.UtcNow);
+
+                    var (owner, repository) = SourceRules.ParseRepository(dto.Repository);
+                    var token = SourceRules.NormalizeToken(dto.Token);
+                    var credentials = new GitHubCredentials { Owner = owner, Repository = repository, Token = token };
+
+                    // Anahtar ve depo kaydedilmeden önce GitHub'da denenir.
+                    var info = await gitHub.GetRepository(credentials);
+                    var branch = SourceRules.NormalizeBranch(dto.Branch) ?? info.DefaultBranch;
+                    if (!await gitHub.BranchExists(credentials, branch))
+                        throw new TaskApiException(ErrorCodes.GitHubBranchNotFound, $"Branch '{branch}' was not found.", 400);
+
+                    var existing = await sourceRepository.GetConnection(project.Id);
+                    var sameTarget = existing is not null &&
+                        string.Equals(existing.Owner, info.Owner, StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals(existing.Repository, info.Name, StringComparison.OrdinalIgnoreCase) &&
+                        existing.Branch == branch;
+
+                    // Başka depo ya da dal: eski geçmiş ve "aldım" kayıtları bu depoya ait olmadığı için silinir.
+                    if (existing is not null && !sameTarget)
+                        await sourceRepository.DeleteConnection(project.Id);
+
+                    var connection = sameTarget ? existing! : new SourceConnection
+                    {
+                        ProjectId = project.Id,
+                        Provider = SourceRules.GitHub,
+                        EncryptedWebhookSecret = secretProtector.Protect(Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24))),
+                    };
+
+                    connection.Owner = info.Owner;
+                    connection.Repository = info.Name;
+                    connection.Branch = branch;
+                    connection.EncryptedToken = secretProtector.Protect(token);
+                    connection.TokenHint = SourceRules.TokenHint(token);
+                    connection.ConnectedById = userId;
+                    connection.ConnectedAt = DateTime.UtcNow;
+                    connection.LastError = null;
+                    await sourceRepository.SaveConnection(connection);
+
+                    await syncRunner.Sync(project.Id, throwOnError: true);
+
+                    // Bağlayan kişi deponun güncel halini zaten biliyor; ona uyarı çıkmaz.
+                    var saved = SourceRules.RequireConnection(await sourceRepository.GetConnection(project.Id));
+                    if (saved.HeadCommit is not null)
+                        await MarkSeen(project.Id, userId, saved.HeadCommit);
+
+                    await notificationService.ProjectChanged(project.Id);
+                    return await BuildStatus(project.Id, userId, canManage);
+
+                }, logger, httpContextAccessor, nameof(Connect));
+        }
+
+        public async Task<bool> Disconnect(int projectId)
+        {
+            return await MethodExecutor.ExecuteAsync<bool>(
                 async () =>
                 {
                     var (project, userId, canManage) = await GetVisibleProject(projectId);
                     ProjectAccessRules.EnsureCanManage(project, userId, canManage);
-                    ProjectRules.EnsureOpen(project, DateTime.UtcNow);
+                    SourceRules.RequireConnection(await sourceRepository.GetConnection(project.Id));
 
-                    // Atlanan klasörler (.git dahil) yol doğrulamasından önce çıkarılır; yoksa ".git" yolu bütün yüklemeyi reddettirir.
-                    files = files.Where(file => !SourceRules.IsAlwaysSkipped(file.Path)).ToList();
-
-                    foreach (var file in files)
-                    {
-                        file.Path = SourceRules.NormalizePath(file.Path);
-                        SourceRules.EnsureFileSize(file.Content.LongLength);
-                    }
-
-                    files = SourceRules.StripCommonRoot(files);
-
-                    // Projenin .gitignore'u varsa ona, yoksa varsayılana göre süzülür; varsayılan depoya eklenir.
-                    var gitignore = files.FirstOrDefault(file => file.Path == SourceRules.GitignoreName);
-                    if (gitignore is null)
-                    {
-                        gitignore = new SourceUploadFile { Path = SourceRules.GitignoreName, Content = Encoding.UTF8.GetBytes(SourceRules.DefaultGitignore) };
-                        files.Add(gitignore);
-                    }
-
-                    var patterns = SourceRules.ParseGitignore(Encoding.UTF8.GetString(gitignore.Content));
-                    var kept = files
-                        .Where(file => !SourceRules.IsAlwaysSkipped(file.Path))
-                        .Where(file => file.Path == SourceRules.GitignoreName || !SourceRules.IsIgnored(file.Path, patterns))
-                        .GroupBy(file => file.Path, StringComparer.Ordinal)
-                        .Select(group => group.Last())
-                        .ToList();
-
-                    SourceRules.EnsureHasFiles(kept.Count(file => file.Path != SourceRules.GitignoreName));
-                    var totalBytes = kept.Sum(file => file.Content.LongLength);
-                    SourceRules.EnsureTotalSize(totalBytes);
-
-                    var username = await Username(userId);
-                    var commit = await sourceStore.CommitSnapshot(project.Id, kept, $"Sources uploaded by {username}", username);
-
-                    await SaveHead(project.Id, commit, userId);
-                    await EnsureReviewColumn(project.Id);
+                    await sourceRepository.DeleteConnection(project.Id);
                     await notificationService.ProjectChanged(project.Id);
+                    return true;
 
-                    return await BuildStatus(project, userId, canManage);
-
-                }, logger, httpContextAccessor, nameof(Upload));
+                }, logger, httpContextAccessor, nameof(Disconnect));
         }
 
-        // Kullanıcı için güncel sürüm işaretlenir; "İndir" bu sürümü verir, teslim bu sürüme göre hesaplanır.
-        public async Task<SourceStatusDto> Sync(int projectId)
+        // Webhook gelmediyse ya da beklemek istemeyen kullanıcı için: GitHub'a hemen sorulur.
+        public async Task<SourceStatusDto> Refresh(int projectId)
         {
             return await MethodExecutor.ExecuteAsync<SourceStatusDto>(
                 async () =>
                 {
                     var (project, userId, canManage) = await GetVisibleProject(projectId);
-                    var source = await sourceRepository.GetSource(project.Id);
-                    SourceRules.EnsureSourceExists(source is null ? ProjectSourceState.Missing : ProjectSourceState.Ready);
+                    SourceRules.RequireConnection(await sourceRepository.GetConnection(project.Id));
 
-                    await sourceRepository.SaveSync(new SourceSync
+                    await syncRunner.Sync(project.Id, throwOnError: true);
+                    return await BuildStatus(project.Id, userId, canManage);
+
+                }, logger, httpContextAccessor, nameof(Refresh));
+        }
+
+        public async Task<SourceUpdatesDto> Acknowledge(int projectId)
+        {
+            return await MethodExecutor.ExecuteAsync<SourceUpdatesDto>(
+                async () =>
+                {
+                    var (project, userId, _) = await GetVisibleProject(projectId);
+                    var connection = SourceRules.RequireConnection(await sourceRepository.GetConnection(project.Id));
+
+                    await MarkSeen(project.Id, userId, SourceRules.RequireHead(connection));
+                    return await BuildUpdates(project.Id, userId);
+
+                }, logger, httpContextAccessor, nameof(Acknowledge));
+        }
+
+        public async Task<SourceFileDto> GetFile(int projectId, string path)
+        {
+            return await MethodExecutor.ExecuteAsync<SourceFileDto>(
+                async () =>
+                {
+                    var (project, _, _) = await GetVisibleProject(projectId);
+                    var connection = SourceRules.RequireConnection(await sourceRepository.GetConnection(project.Id));
+                    var head = SourceRules.RequireHead(connection);
+                    var normalized = SourceRules.NormalizePath(path);
+                    var credentials = Credentials(connection);
+
+                    var entry = (await GetTree(connection, credentials, head)).Files.FirstOrDefault(file => file.Path == normalized)
+                        ?? throw new TaskApiException(ErrorCodes.SourceFileNotFound, "File not found.", 404);
+
+                    var result = new SourceFileDto
                     {
-                        ProjectId = project.Id,
-                        UserId = userId,
-                        CommitSha = source!.HeadCommit,
-                        SyncedAt = DateTime.UtcNow,
-                    });
+                        Path = entry.Path,
+                        Size = entry.Size,
+                        Url = $"{SourceRules.RepositoryUrl(connection)}/blob/{head}/{string.Join('/', entry.Path.Split('/').Select(Uri.EscapeDataString))}",
+                    };
 
-                    return await BuildStatus(project, userId, canManage);
+                    SourceRules.EnsureViewable(entry.Size);
+                    var content = await gitHub.GetFile(credentials, head, entry.Path, SourceRules.MaxViewBytes)
+                        ?? throw new TaskApiException(ErrorCodes.SourceFileNotFound, "File not found.", 404);
 
-                }, logger, httpContextAccessor, nameof(Sync));
+                    // İlk 8000 baytta boş karakter varsa ikili dosya sayılır; içerik gösterilmez.
+                    result.IsBinary = content.AsSpan(0, Math.Min(content.Length, 8000)).Contains((byte)0);
+                    result.Content = result.IsBinary ? null : Encoding.UTF8.GetString(content);
+                    return result;
+
+                }, logger, httpContextAccessor, nameof(GetFile));
         }
 
         public async Task<SourceArchiveDto> Download(int projectId)
@@ -120,408 +194,173 @@ namespace TaskAPI.Service.Services
             return await MethodExecutor.ExecuteAsync<SourceArchiveDto>(
                 async () =>
                 {
-                    var (project, userId, _) = await GetVisibleProject(projectId);
-                    var sync = await sourceRepository.GetSync(project.Id, userId);
-                    SourceRules.EnsureSynced(sync?.CommitSha);
-
-                    var folder = SafeName(project.Name);
-                    using var stream = new MemoryStream();
-                    await sourceStore.WriteZip(project.Id, sync!.CommitSha, folder, stream);
+                    var (project, _, _) = await GetVisibleProject(projectId);
+                    var connection = SourceRules.RequireConnection(await sourceRepository.GetConnection(project.Id));
+                    var head = SourceRules.RequireHead(connection);
 
                     return new SourceArchiveDto
                     {
-                        FileName = $"{folder}-{sync.CommitSha[..7]}.zip",
-                        Content = stream.ToArray(),
+                        FileName = $"{connection.Repository}-{head[..7]}.zip",
+                        Content = await gitHub.GetZip(Credentials(connection), head),
                     };
 
                 }, logger, httpContextAccessor, nameof(Download));
         }
 
-        // ---------------- Teslimler ----------------
+        // ---------------- yardımcılar ----------------
 
-        public async Task<SubmissionListDto> GetSubmissions(int taskId)
+        private async Task<SourceStatusDto> BuildStatus(int projectId, int userId, bool canManage)
         {
-            return await MethodExecutor.ExecuteAsync<SubmissionListDto>(
-                async () =>
-                {
-                    var (task, project, userId, canManage) = await GetVisibleTask(taskId);
-                    var source = await sourceRepository.GetSource(project.Id);
-                    var submissions = await sourceRepository.GetSubmissions(task.Id);
-                    var sync = await sourceRepository.GetSync(project.Id, userId);
-                    var usernames = await userRepository.GetUsernames(submissions
-                        .SelectMany(item => new[] { (int?)item.UserId, item.ReviewedById })
-                        .OfType<int>()
-                        .Distinct()
-                        .ToList());
+            var connection = await sourceRepository.GetConnection(projectId);
+            if (connection is null)
+                return new SourceStatusDto { IsConnected = false, CanManage = canManage };
 
-                    return new SubmissionListDto
-                    {
-                        HasSource = source is not null,
-                        CanSubmit = source is not null && task.AssigneeId == userId && task.State != TaskState.Completed &&
-                                    !submissions.Any(item => item.Status == SubmissionStatus.Pending) && !ProjectRules.IsClosed(project, DateTime.UtcNow),
-                        CanReview = canManage,
-                        IsSynced = sync is not null,
-                        Items = submissions.Select(item => ToDto(item, usernames)).ToList(),
-                    };
+            var sync = await sourceRepository.GetSync(projectId, userId);
+            var recent = await sourceRepository.GetRecentCommits(projectId, RecentCommitCount);
+            var connectedBy = (await userRepository.GetUsernames([connection.ConnectedById])).GetValueOrDefault(connection.ConnectedById);
+            var repositoryUrl = SourceRules.RepositoryUrl(connection);
 
-                }, logger, httpContextAccessor, nameof(GetSubmissions));
-        }
-
-        // Tarayıcı klasörün dosya özetlerini gönderir; sunucu üyenin senkronize sürümüyle karşılaştırıp yalnız değişenleri ister.
-        public async Task<SubmissionPlanDto> Prepare(SubmissionPrepareDto dto)
-        {
-            return await MethodExecutor.ExecuteAsync<SubmissionPlanDto>(
-                async () =>
-                {
-                    var context = await LoadSubmitContext(dto.TaskId);
-                    var manifest = await FilterManifest(context, dto.Files);
-
-                    return BuildPlan(context.BaseCommit, context.BaseShas, manifest, dto.Partial, NormalizeScopes(dto.Scopes));
-
-                }, logger, httpContextAccessor, nameof(Prepare));
-        }
-
-        public async Task<SubmissionDto> Submit(int taskId, string? note, bool partial, List<string> scopes, List<SourceManifestEntry> files, List<SourceUploadFile> uploads)
-        {
-            return await MethodExecutor.ExecuteAsync<SubmissionDto>(
-                async () =>
-                {
-                    var normalizedNote = SubmissionRules.NormalizeNote(note);
-                    var context = await LoadSubmitContext(taskId);
-                    var manifest = await FilterManifest(context, files);
-                    var normalizedScopes = NormalizeScopes(scopes);
-                    var plan = BuildPlan(context.BaseCommit, context.BaseShas, manifest, partial, normalizedScopes);
-                    SubmissionRules.EnsureHasChanges(plan.Needed.Count + plan.Deleted.Count);
-
-                    var contents = new Dictionary<string, byte[]>(StringComparer.Ordinal);
-                    foreach (var upload in uploads.Where(upload => !SourceRules.IsAlwaysSkipped(upload.Path)))
-                    {
-                        SourceRules.EnsureFileSize(upload.Content.LongLength);
-                        contents[SourceRules.NormalizePath(upload.Path)] = upload.Content;
-                    }
-                    SourceRules.EnsureTotalSize(contents.Values.Sum(content => content.LongLength));
-
-                    var items = manifest.Select(entry =>
-                    {
-                        if (contents.TryGetValue(entry.Path, out var content))
-                            return new SourceTreeItem { Path = entry.Path, Content = content };
-
-                        SubmissionRules.EnsureKnownBlob(context.BaseShas.TryGetValue(entry.Path, out var baseSha) && baseSha == entry.Sha);
-                        return new SourceTreeItem { Path = entry.Path, ExistingSha = entry.Sha };
-                    }).ToList();
-
-                    // Kısmi teslimde seçilmeyen dosyalar (gönderilen klasörlerden silinenler hariç) temel sürümdeki haliyle kalır.
-                    if (partial)
-                    {
-                        var listed = manifest.Select(entry => entry.Path).ToHashSet(StringComparer.Ordinal);
-                        var deleted = plan.Deleted.ToHashSet(StringComparer.Ordinal);
-                        items.AddRange(context.BaseShas
-                            .Where(pair => !listed.Contains(pair.Key) && !deleted.Contains(pair.Key))
-                            .Select(pair => new SourceTreeItem { Path = pair.Key, ExistingSha = pair.Value }));
-                    }
-
-                    var username = await Username(context.UserId);
-                    var firstLine = normalizedNote.Split('\n')[0];
-                    var commit = await sourceStore.CommitTree(context.Project.Id, $"refs/heads/task/{context.Task.Id}", [context.BaseCommit], items,
-                        $"#{context.Task.Id} {firstLine}", username);
-
-                    var submission = new TaskSubmission
-                    {
-                        TaskId = context.Task.Id,
-                        ProjectId = context.Project.Id,
-                        UserId = context.UserId,
-                        BaseCommit = context.BaseCommit,
-                        CommitSha = commit,
-                        Note = normalizedNote,
-                        Status = SubmissionStatus.Pending,
-                        ChangedFiles = plan.Needed.Count + plan.Deleted.Count,
-                        CreatedAt = DateTime.UtcNow,
-                    };
-                    await sourceRepository.AddSubmission(submission);
-
-                    // Görev "Onay bekliyor" sütununa geçer.
-                    var columns = await EnsureReviewColumn(context.Project.Id);
-                    var reviewIndex = columns.FindIndex(column => column.IsReview);
-                    await MoveTask(context.Task, columns[reviewIndex], ColumnRules.KindAt(reviewIndex, columns.Count), context.UserId);
-
-                    await notificationService.Notify([context.Project.ManagerId], NotificationType.SubmissionCreated, context.Project, context.Task, context.UserId);
-                    await notificationService.ProjectChanged(context.Project.Id);
-
-                    return ToDto(submission, new Dictionary<int, string> { [context.UserId] = username });
-
-                }, logger, httpContextAccessor, nameof(Submit));
-        }
-
-        // Bekleyen teslim güncel ana dala göre gösterilir (onaylanırsa ana dal tam bu hale gelir); kapananlar kendi temeline göre.
-        public async Task<SubmissionDiffDto> GetDiff(int submissionId)
-        {
-            return await MethodExecutor.ExecuteAsync<SubmissionDiffDto>(
-                async () =>
-                {
-                    var submission = SubmissionRules.RequireSubmission(await sourceRepository.GetSubmission(submissionId));
-                    var (_, project, _, _) = await GetVisibleTask(submission.TaskId);
-
-                    var from = submission.Status == SubmissionStatus.Pending
-                        ? await sourceStore.MainHead(project.Id) ?? submission.BaseCommit
-                        : submission.BaseCommit;
-
-                    return await sourceStore.Diff(project.Id, from, submission.CommitSha, MaxPatchChars);
-
-                }, logger, httpContextAccessor, nameof(GetDiff));
-        }
-
-        public async Task<SubmissionDto> Approve(int submissionId, string? note)
-        {
-            return await MethodExecutor.ExecuteAsync<SubmissionDto>(
-                async () =>
-                {
-                    var (submission, task, project, userId) = await LoadReview(submissionId);
-                    var reviewNote = SubmissionRules.NormalizeReviewNote(note, required: false);
-                    var username = await Username(userId);
-
-                    var head = await sourceStore.PromoteToMain(project.Id, submission.CommitSha, $"Approve #{task.Id}: {task.Title}", username);
-                    await SaveHead(project.Id, head, userId);
-
-                    submission.Status = SubmissionStatus.Approved;
-                    submission.ReviewedById = userId;
-                    submission.ReviewedAt = DateTime.UtcNow;
-                    submission.ReviewNote = reviewNote;
-                    await sourceRepository.UpdateSubmission(submission);
-
-                    var columns = await columnRepository.GetByProject(project.Id);
-                    await MoveTask(task, columns[^1], TaskState.Completed, userId);
-
-                    await notificationService.Notify([submission.UserId], NotificationType.SubmissionApproved, project, task, userId);
-                    await notificationService.ProjectChanged(project.Id);
-
-                    return ToDto(submission, await userRepository.GetUsernames([submission.UserId, userId]));
-
-                }, logger, httpContextAccessor, nameof(Approve));
-        }
-
-        public async Task<SubmissionDto> Reject(int submissionId, string? note)
-        {
-            return await MethodExecutor.ExecuteAsync<SubmissionDto>(
-                async () =>
-                {
-                    var (submission, task, project, userId) = await LoadReview(submissionId);
-                    var reviewNote = SubmissionRules.NormalizeReviewNote(note, required: true);
-
-                    submission.Status = SubmissionStatus.Rejected;
-                    submission.ReviewedById = userId;
-                    submission.ReviewedAt = DateTime.UtcNow;
-                    submission.ReviewNote = reviewNote;
-                    await sourceRepository.UpdateSubmission(submission);
-
-                    // Görev üyeye geri döner: ilk "devam ediyor" sütunu.
-                    var columns = await columnRepository.GetByProject(project.Id);
-                    var (column, state) = ColumnRules.Pick(columns, TaskState.InProgress);
-                    await MoveTask(task, column, state, userId);
-
-                    await notificationService.Notify([submission.UserId], NotificationType.SubmissionRejected, project, task, userId);
-                    await notificationService.ProjectChanged(project.Id);
-
-                    return ToDto(submission, await userRepository.GetUsernames([submission.UserId, userId]));
-
-                }, logger, httpContextAccessor, nameof(Reject));
-        }
-
-        // ---------------- Yardımcılar ----------------
-
-        private sealed record SubmitContext(
-            Domain.Entities.Task Task, Project Project, int UserId, string BaseCommit, Dictionary<string, string> BaseShas);
-
-        private async Task<SubmitContext> LoadSubmitContext(int taskId)
-        {
-            var (task, project, userId, _) = await GetVisibleTask(taskId);
-            ProjectRules.EnsureOpen(project, DateTime.UtcNow);
-            SubmissionRules.EnsureCanSubmit(task, userId);
-            SubmissionRules.EnsureNoPending(await sourceRepository.HasPendingSubmission(task.Id));
-
-            var source = await sourceRepository.GetSource(project.Id);
-            SourceRules.EnsureSourceExists(source is null ? ProjectSourceState.Missing : ProjectSourceState.Ready);
-
-            var sync = await sourceRepository.GetSync(project.Id, userId);
-            SourceRules.EnsureSynced(sync?.CommitSha);
-
-            var baseFiles = await sourceStore.ListFiles(project.Id, sync!.CommitSha);
-            return new SubmitContext(task, project, userId, sync.CommitSha,
-                baseFiles.ToDictionary(file => file.Path, file => file.Sha, StringComparer.Ordinal));
-        }
-
-        // Yollar temizlenir; temel sürümün .gitignore'una göre yok sayılanlar çıkarılır.
-        private async Task<List<SourceManifestEntry>> FilterManifest(SubmitContext context, List<SourceManifestEntry> files)
-        {
-            var gitignore = await sourceStore.ReadText(context.Project.Id, context.BaseCommit, SourceRules.GitignoreName) ?? SourceRules.DefaultGitignore;
-            List<Regex> patterns = SourceRules.ParseGitignore(gitignore);
-
-            return files
-                .Where(file => !SourceRules.IsAlwaysSkipped(file.Path))
-                .Select(file => new SourceManifestEntry { Path = SourceRules.NormalizePath(file.Path), Sha = (file.Sha ?? string.Empty).Trim().ToLowerInvariant() })
-                .Where(file => !SourceRules.IsAlwaysSkipped(file.Path))
-                .Where(file => file.Path == SourceRules.GitignoreName || !SourceRules.IsIgnored(file.Path, patterns))
-                .GroupBy(file => file.Path, StringComparer.Ordinal)
-                .Select(group => group.Last())
-                .ToList();
-        }
-
-        private static SubmissionPlanDto BuildPlan(string baseCommit, Dictionary<string, string> baseShas, List<SourceManifestEntry> manifest, bool partial, List<string> scopes)
-        {
-            var plan = new SubmissionPlanDto { BaseCommit = baseCommit };
-            var present = new HashSet<string>(StringComparer.Ordinal);
-
-            foreach (var entry in manifest)
+            var status = new SourceStatusDto
             {
-                present.Add(entry.Path);
+                IsConnected = true,
+                CanManage = canManage,
+                Repository = new SourceRepositoryDto
+                {
+                    Owner = connection.Owner,
+                    Name = connection.Repository,
+                    Branch = connection.Branch,
+                    Url = repositoryUrl,
+                    CloneUrl = repositoryUrl + ".git",
+                    ConnectedAt = connection.ConnectedAt,
+                    ConnectedByUsername = connectedBy,
+                    TokenHint = canManage ? connection.TokenHint : null,
+                    WebhookSecret = canManage ? TryUnprotect(connection.EncryptedWebhookSecret) : null,
+                },
+                Head = connection.HeadCommit is null ? null : HeadDto(connection, recent, repositoryUrl),
+                LastCheckedAt = connection.LastCheckedAt,
+                LastError = connection.LastError,
+                SeenCommit = sync?.CommitSha,
+                SeenAt = sync?.SyncedAt,
+                IsUpToDate = connection.HeadCommit is null || sync?.CommitSha == connection.HeadCommit,
+                RecentCommits = recent.Select(commit => ToDto(commit, repositoryUrl)).ToList(),
+            };
 
-                if (!baseShas.TryGetValue(entry.Path, out var baseSha))
+            if (connection.HeadCommit is not null)
+            {
+                try
                 {
-                    plan.Needed.Add(entry.Path);
-                    plan.Added.Add(entry.Path);
+                    var tree = await GetTree(connection, Credentials(connection), connection.HeadCommit);
+                    status.Files = tree.Files;
+                    status.FilesTruncated = tree.Truncated;
                 }
-                else if (baseSha != entry.Sha)
+                catch (Exception exception) when (exception is TaskApiException or CryptographicException)
                 {
-                    plan.Needed.Add(entry.Path);
-                }
-                else
-                {
-                    plan.Unchanged++;
+                    // Anahtar geçersizse dosya listesi gelmez ama sayfa açılır; hata bilgisi yöneticiye gösterilir.
+                    status.LastError ??= exception is TaskApiException apiException ? apiException.errorModel.ErrorCode : ErrorCodes.GitHubTokenRejected;
                 }
             }
 
-            // Tam teslim: listede olmayan her dosya silinir. Kısmi: yalnız gönderilen klasörlerin içindekiler.
-            plan.Deleted = baseShas.Keys
-                .Where(path => !present.Contains(path) && (!partial || scopes.Any(scope => path.StartsWith(scope + "/", StringComparison.Ordinal))))
-                .OrderBy(path => path, StringComparer.Ordinal)
-                .ToList();
-            return plan;
+            return status;
         }
 
-        private static List<string> NormalizeScopes(IEnumerable<string>? scopes)
+        private async Task<SourceUpdatesDto> BuildUpdates(int projectId, int userId)
         {
-            return (scopes ?? [])
-                .Where(scope => !string.IsNullOrWhiteSpace(scope))
-                .Select(scope => SourceRules.NormalizePath(scope).TrimEnd('/'))
-                .Distinct(StringComparer.Ordinal)
-                .ToList();
+            var connection = await sourceRepository.GetConnection(projectId);
+            if (connection?.HeadCommit is null)
+                return new SourceUpdatesDto { IsConnected = connection is not null };
+
+            var sync = await sourceRepository.GetSync(projectId, userId);
+            var repositoryUrl = SourceRules.RepositoryUrl(connection);
+            var result = new SourceUpdatesDto
+            {
+                IsConnected = true,
+                HeadCommit = connection.HeadCommit,
+                Branch = connection.Branch,
+                CloneUrl = repositoryUrl + ".git",
+                NeverSynced = sync is null,
+                IsUpToDate = sync?.CommitSha == connection.HeadCommit,
+            };
+
+            if (!result.IsUpToDate)
+            {
+                var (items, total) = await sourceRepository.GetCommitsAfter(projectId, sync?.CommitSha, UpdateCommitCount);
+                result.Commits = items.Select(commit => ToDto(commit, repositoryUrl)).ToList();
+                result.MissingCount = Math.Max(total, 1);
+            }
+
+            return result;
         }
 
-        private async Task<(TaskSubmission Submission, Domain.Entities.Task Task, Project Project, int UserId)> LoadReview(int submissionId)
+        private async System.Threading.Tasks.Task MarkSeen(int projectId, int userId, string sha)
         {
-            var submission = SubmissionRules.RequireSubmission(await sourceRepository.GetSubmission(submissionId));
-            var (task, project, userId, canManage) = await GetVisibleTask(submission.TaskId);
-            ProjectAccessRules.EnsureCanManage(project, userId, canManage);
-            ProjectRules.EnsureOpen(project, DateTime.UtcNow);
-            SubmissionRules.EnsurePending(submission);
-
-            return (submission, task, project, userId);
-        }
-
-        private async System.Threading.Tasks.Task MoveTask(Domain.Entities.Task task, ProjectColumn column, TaskState state, int userId)
-        {
-            var now = DateTime.UtcNow;
-            task.CompletedAt = TaskRules.ResolveCompletedAt(task.State, state, task.CompletedAt, now);
-            task.ColumnId = column.Id;
-            task.State = state;
-            task.UpdatedById = userId;
-            task.UpdatedAt = now;
-
-            await taskRepository.Update(task, null);
-        }
-
-        // Kaynağı olan projede "Onay bekliyor" sütunu tamamlandıdan hemen önce bulunur.
-        private async Task<List<ProjectColumn>> EnsureReviewColumn(int projectId)
-        {
-            var columns = await columnRepository.GetByProject(projectId);
-            if (columns.Any(column => column.IsReview))
-                return columns;
-
-            await columnRepository.Insert(new ProjectColumn
+            await sourceRepository.SaveSync(new SourceSync
             {
                 ProjectId = projectId,
-                Name = ColumnRules.ReviewName(CultureInfo.CurrentUICulture),
-                Order = Math.Max(columns.Count - 1, 0),
-                IsReview = true,
-            }, DateTime.UtcNow);
-
-            return await columnRepository.GetByProject(projectId);
-        }
-
-        private async System.Threading.Tasks.Task SaveHead(int projectId, string commit, int userId)
-        {
-            var files = await sourceStore.ListFiles(projectId, commit);
-            await sourceRepository.SaveSource(new ProjectSource
-            {
-                ProjectId = projectId,
-                HeadCommit = commit,
-                FileCount = files.Count,
-                TotalBytes = files.Sum(file => file.Size),
-                UpdatedAt = DateTime.UtcNow,
-                UpdatedById = userId,
+                UserId = userId,
+                CommitSha = sha,
+                SyncedAt = DateTime.UtcNow,
             });
         }
 
-        private async Task<string> Username(int userId)
+        // Bir commit'in ağacı hiç değişmez; aynı sha için GitHub'a tekrar sorulmaz.
+        private async Task<GitHubTree> GetTree(SourceConnection connection, GitHubCredentials credentials, string sha)
         {
-            return (await userRepository.GetUsernames([userId])).GetValueOrDefault(userId, "user");
+            var key = $"source-tree:{connection.ProjectId}:{connection.Owner}/{connection.Repository}:{sha}";
+            if (cache.TryGetValue(key, out GitHubTree? cached) && cached is not null)
+                return cached;
+
+            var tree = await gitHub.GetTree(credentials, sha);
+            cache.Set(key, tree, new MemoryCacheEntryOptions { SlidingExpiration = TimeSpan.FromMinutes(15) });
+            return tree;
         }
 
-        private static SubmissionDto ToDto(TaskSubmission submission, IReadOnlyDictionary<int, string> usernames) => new()
+        private GitHubCredentials Credentials(SourceConnection connection) => new()
         {
-            Id = submission.Id,
-            TaskId = submission.TaskId,
-            Username = usernames.GetValueOrDefault(submission.UserId, string.Empty),
-            Note = submission.Note,
-            Status = submission.Status,
-            ChangedFiles = submission.ChangedFiles,
-            CommitSha = submission.CommitSha,
-            CreatedAt = submission.CreatedAt,
-            ReviewedByUsername = submission.ReviewedById.HasValue ? usernames.GetValueOrDefault(submission.ReviewedById.Value) : null,
-            ReviewedAt = submission.ReviewedAt,
-            ReviewNote = submission.ReviewNote,
+            Owner = connection.Owner,
+            Repository = connection.Repository,
+            Token = secretProtector.Unprotect(connection.EncryptedToken),
         };
 
-        private async Task<SourceStatusDto> BuildStatus(Project project, int userId, bool canManage)
+        private string? TryUnprotect(string value)
         {
-            var source = await sourceRepository.GetSource(project.Id);
-            var sync = await sourceRepository.GetSync(project.Id, userId);
-
-            if (source is null)
-                return new SourceStatusDto { HasSource = false, CanManage = canManage };
-
-            var updatedBy = (await userRepository.GetUsernames([source.UpdatedById])).GetValueOrDefault(source.UpdatedById);
-
-            return new SourceStatusDto
+            try
             {
-                HasSource = true,
-                CanManage = canManage,
-                HeadCommit = source.HeadCommit,
-                FileCount = source.FileCount,
-                TotalBytes = source.TotalBytes,
-                UpdatedAt = source.UpdatedAt,
-                UpdatedByUsername = updatedBy,
-                SyncedCommit = sync?.CommitSha,
-                SyncedAt = sync?.SyncedAt,
-                IsUpToDate = sync?.CommitSha == source.HeadCommit,
-                Files = await sourceStore.ListFiles(project.Id, source.HeadCommit),
+                return secretProtector.Unprotect(value);
+            }
+            catch (CryptographicException)
+            {
+                return null;
+            }
+        }
+
+        private static SourceCommitDto HeadDto(SourceConnection connection, List<SourceCommit> recent, string repositoryUrl)
+        {
+            var commit = recent.FirstOrDefault(item => item.Sha == connection.HeadCommit);
+            if (commit is not null)
+                return ToDto(commit, repositoryUrl);
+
+            return new SourceCommitDto
+            {
+                Sha = connection.HeadCommit!,
+                Message = connection.HeadMessage ?? string.Empty,
+                AuthorName = connection.HeadAuthor ?? string.Empty,
+                CommittedAt = connection.HeadAt ?? connection.LastChangedAt ?? connection.ConnectedAt,
+                Url = $"{repositoryUrl}/commit/{connection.HeadCommit}",
             };
         }
 
-        // Zip ve klasör adı: dosya sisteminde sorun çıkarmayan karakterler.
-        private static string SafeName(string name)
+        private static SourceCommitDto ToDto(SourceCommit commit, string repositoryUrl) => new()
         {
-            var invalid = Path.GetInvalidFileNameChars();
-            var cleaned = new string(name.Select(character => invalid.Contains(character) || character == ' ' ? '-' : character).ToArray()).Trim('-');
-            return cleaned.Length == 0 ? "project" : cleaned;
-        }
-
-        private async Task<(Domain.Entities.Task Task, Project Project, int UserId, bool CanManage)> GetVisibleTask(int taskId)
-        {
-            var task = TaskAccessRules.RequireTask(await taskRepository.Get(taskId));
-            var (project, userId, canManage) = await GetVisibleProject(task.ProjectId);
-
-            return (task, project, userId, canManage);
-        }
+            Sha = commit.Sha,
+            Message = SourceRules.Title(commit.Message),
+            AuthorName = commit.AuthorName,
+            AuthorLogin = commit.AuthorLogin,
+            CommittedAt = commit.CommittedAt,
+            Additions = commit.Additions,
+            Deletions = commit.Deletions,
+            ChangedFiles = commit.ChangedFiles,
+            Url = $"{repositoryUrl}/commit/{commit.Sha}",
+        };
 
         private async Task<(Project Project, int UserId, bool CanManage)> GetVisibleProject(int projectId)
         {

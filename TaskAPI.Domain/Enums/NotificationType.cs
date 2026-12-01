@@ -7,9 +7,7 @@ namespace TaskAPI.Domain.Enums
         MemberCreatedTask = 3,
         AddedToProject = 4,
         MemberLeft = 5,
-        SubmissionCreated = 6,
-        SubmissionApproved = 7,
-        SubmissionRejected = 8,
+        // 6-8 eski teslim sisteminindi; numaralar yeniden kullanılmaz.
         RemovedFromProject = 9,
         CommentAdded = 10,
     }

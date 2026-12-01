@@ -2,20 +2,3 @@
 .date-field {
   width: 100%;
 }
-
-.date-field__popup--phone .ant-picker-datetime-panel {
-  flex-direction: column;
-}
-
-.date-field__popup--phone .ant-picker-time-panel {
-  border-inline-start: 0;
-  border-top: 1px solid var(--app-border);
-}
-
-.date-field__popup--phone .ant-picker-time-panel .ant-picker-content {
-  height: 132px;
-}
-
-.date-field__popup--phone .ant-picker-time-panel-column {
-  flex: 1;
-}

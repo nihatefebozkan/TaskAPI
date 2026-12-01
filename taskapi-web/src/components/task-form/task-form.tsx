@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import type { TaskInput } from '../../types/task'
 import DateField from '../date-field/date-field'
 import FormRow from '../form-row/form-row'
+import { parseDay } from '../../utils/date'
 import './styles/index.css'
 
 type TaskFormProps = {
@@ -28,13 +29,6 @@ function later(a: Date | undefined, b: Date | undefined) {
     return a > b ? a : b
 }
 
-// Formdaki yerel 'YYYY-MM-DDTHH:mm' değerini karşılaştırma için Date'e çevirir.
-function toDate(value: string | undefined | null) {
-    if (!value) return undefined
-    const date = new Date(value)
-    return Number.isNaN(date.getTime()) ? undefined : date
-}
-
 export default function TaskForm({
     form, disabled, showState, locked, stateOptions, priorityOptions, assigneeOptions, candidateOptions,
     projectStart, projectEnd, onFinish,
@@ -43,8 +37,8 @@ export default function TaskForm({
     // Pencere açıldığı an: yeni görev geçmişte başlayamaz.
     const [openedAt] = useState(() => new Date())
     const creating = !showState
-    const startValue = toDate(Form.useWatch('startDate', form))
-    const dueValue = toDate(Form.useWatch('dueDate', form))
+    const startValue = parseDay(Form.useWatch('startDate', form))
+    const dueValue = parseDay(Form.useWatch('dueDate', form))
 
     const bounds = {
         startDate: {
@@ -90,8 +84,6 @@ export default function TaskForm({
                         rules={required}
                     >
                         <DateField
-                            withTime
-                            defaultTime={field === 'dueDate' ? '18:00' : '09:00'}
                             min={bounds[field].min}
                             max={bounds[field].max}
                             placeholder={t('dates.pick')}

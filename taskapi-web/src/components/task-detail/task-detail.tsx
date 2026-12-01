@@ -10,7 +10,7 @@ import { TaskStates } from '../../types/task'
 import type { TaskItem, TaskState } from '../../types/task'
 import type { ProjectColumn } from '../../types/project'
 import type { ProjectLabel } from '../../types/comment'
-import { parseDate } from '../../utils/date'
+import { formatDay, parseDate } from '../../utils/date'
 import { taskPriorityKeys, taskPriorityTagColors, taskStateKeys } from '../../common/task-labels'
 import UserAvatar from '../user-avatar/user-avatar'
 import './styles/index.css'
@@ -322,13 +322,13 @@ export default function TaskDetail({
 
               <Field label={t('taskUi.startDate')}>
                 <span className="task-detail__date">
-                  <CalendarOutlined />{formatDate(task.startDate)}
+                  <CalendarOutlined />{formatDay(task.startDate, language)}
                 </span>
               </Field>
 
               <Field label={t('taskUi.dueDate')}>
                 <span className={'task-detail__date' + (overdue ? ' task-detail__date--overdue' : '')}>
-                  <CalendarOutlined />{formatDate(task.dueDate)}
+                  <CalendarOutlined />{formatDay(task.dueDate, language)}
                 </span>
                 {overdue && <span className="task-detail__overdue">{t('taskUi.overdue')}</span>}
               </Field>

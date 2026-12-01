@@ -13,7 +13,7 @@ import { AppModules, PermissionLevels } from '../../types/role'
 import { useSessionCheck } from '../../context/use-session-check'
 import { pickQuery, useQueryState } from '../../context/use-query-state'
 import { focusPageSearch, useHotkeys } from '../../context/use-hotkeys'
-import { formatDate, formatDay, parseDate } from '../../utils/date'
+import { formatDay, parseDate } from '../../utils/date'
 import { getErrorKey } from '../../utils/errors'
 import { getProjects } from '../../utils/projects'
 import { EmptyState, NoticeStack, Page, UserLabel } from '../../components'
@@ -209,9 +209,7 @@ export default function ProjectsPage() {
       title: t('projects.period'),
       responsive: ['lg'],
       render: (_, project) => (
-        <Tooltip title={formatDate(project.startDate, language) + ' – ' + formatDate(project.endDate, language)}>
-          <span className="projects__row-period">{formatDay(project.startDate, language)} – {formatDay(project.endDate, language)}</span>
-        </Tooltip>
+        <span className="projects__row-period">{formatDay(project.startDate, language)} – {formatDay(project.endDate, language)}</span>
       ),
     },
     {
@@ -392,9 +390,7 @@ export default function ProjectsPage() {
                   <dt>{t('projects.period')}</dt>
                   <dd>
                     <CalendarOutlined className="projects__fact-icon" aria-hidden="true" />
-                    <Tooltip title={formatDate(project.startDate, language) + ' – ' + formatDate(project.endDate, language)}>
-                      <span>{formatDay(project.startDate, language)} – {formatDay(project.endDate, language)}</span>
-                    </Tooltip>
+                    <span>{formatDay(project.startDate, language)} – {formatDay(project.endDate, language)}</span>
                   </dd>
                 </dl>
 
